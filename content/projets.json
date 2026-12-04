@@ -1,0 +1,600 @@
+{
+  "projets": [
+    {
+      "slug": "kernae",
+      "titre": "Kernae",
+      "categorie": "Communication",
+      "role": "Stagiaire communication",
+      "client": "Fonds Kernae",
+      "annee": "2023",
+      "couverture": "media/kernae.webp",
+      "resume": "Quatre mois de stage : une série de reportages vidéo sur les entreprises accompagnées, des podcasts, la newsletter et le rapport d'activité.",
+      "outils": [
+        "Premiere Pro",
+        "After Effects",
+        "InDesign",
+        "Canva"
+      ],
+      "medias": [
+        {
+          "groupe": "Reportages vidéo",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=6LOC3zduma8",
+          "titre": "Épisode 0",
+          "info": "Motion de présentation"
+        },
+        {
+          "groupe": "Reportages vidéo",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=uwLIlUE2p00",
+          "titre": "Épisode 1",
+          "info": "COB Formation"
+        },
+        {
+          "groupe": "Reportages vidéo",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=Ds9CT0xIbic",
+          "titre": "Épisode 2",
+          "info": "Restaurant Alma"
+        },
+        {
+          "groupe": "Reportages vidéo",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=jgEu86FEMS4",
+          "titre": "Épisode 3",
+          "info": "Tribu de Tachenn"
+        },
+        {
+          "groupe": "Reportages vidéo",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=VpPzsADjFzE",
+          "titre": "Épisode 4",
+          "info": "Wake Up Café"
+        },
+        {
+          "groupe": "Reportages vidéo",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=fFYbpAwcI0M",
+          "titre": "Épisode 5",
+          "info": "Envolée de la Chrysalide"
+        },
+        {
+          "groupe": "Reportages vidéo",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=75b7hG7OIx8",
+          "titre": "Épisode 6",
+          "info": "Bureaux du Coeur"
+        },
+        {
+          "groupe": "Podcast",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=VgBe1zzPbq0",
+          "titre": "Podcast 1",
+          "info": "Format reel"
+        },
+        {
+          "groupe": "Miniatures podcast",
+          "type": "image",
+          "src": "media/kernae-podcast-v1.webp",
+          "titre": "Proposition 1",
+          "info": ""
+        },
+        {
+          "groupe": "Miniatures podcast",
+          "type": "image",
+          "src": "media/kernae-podcast-v2.webp",
+          "titre": "Proposition 2",
+          "info": ""
+        },
+        {
+          "groupe": "Miniatures podcast",
+          "type": "image",
+          "src": "media/kernae-podcast-v3.webp",
+          "titre": "Proposition 3",
+          "info": ""
+        },
+        {
+          "groupe": "Print et éditions",
+          "type": "pdf",
+          "src": "media/docs/kernae-newsletter.pdf",
+          "titre": "Newsletter",
+          "info": "Header"
+        },
+        {
+          "groupe": "Print et éditions",
+          "type": "pdf",
+          "src": "media/docs/kernae-carrousel-linkedin.pdf",
+          "titre": "Carrousel LinkedIn",
+          "info": ""
+        },
+        {
+          "groupe": "Print et éditions",
+          "type": "pdf",
+          "src": "media/docs/kernae-rapport-activite.pdf",
+          "titre": "Rapport d'activité",
+          "info": ""
+        }
+      ]
+    },
+    {
+      "slug": "scobat",
+      "titre": "Scobat",
+      "categorie": "Communication",
+      "role": "Stagiaire communication",
+      "client": "Scobat",
+      "annee": "2024",
+      "couverture": "media/scobat.webp",
+      "resume": "Deuxième stage : refonte de la charte graphique, vidéo pour le site, reportage photo de chantier et toute l'édition interne.",
+      "outils": [
+        "Premiere Pro",
+        "Illustrator",
+        "InDesign"
+      ],
+      "medias": [
+        {
+          "groupe": "Vidéo",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=uID1Cq0S92g",
+          "titre": "Vidéo Scobat",
+          "info": "Format court pour le site"
+        },
+        {
+          "groupe": "Calendrier triptyque",
+          "type": "image",
+          "src": "media/scobat-calendrier-1.webp",
+          "titre": "Mockup 1",
+          "info": ""
+        },
+        {
+          "groupe": "Calendrier triptyque",
+          "type": "image",
+          "src": "media/scobat-calendrier-2.webp",
+          "titre": "Mockup 2",
+          "info": ""
+        },
+        {
+          "groupe": "Autres créations",
+          "type": "image",
+          "src": "media/scobat-voeux.webp",
+          "titre": "Carte de vœux 2025",
+          "info": ""
+        },
+        {
+          "groupe": "Autres créations",
+          "type": "image",
+          "src": "media/scobat-recrutement.webp",
+          "titre": "Post recrutement",
+          "info": ""
+        },
+        {
+          "groupe": "Éditions",
+          "type": "pdf",
+          "src": "media/docs/scobat-charte-graphique.pdf",
+          "titre": "Charte graphique",
+          "info": ""
+        },
+        {
+          "groupe": "Éditions",
+          "type": "pdf",
+          "src": "media/docs/scobat-livret-accueil.pdf",
+          "titre": "Livret d'accueil",
+          "info": ""
+        },
+        {
+          "groupe": "Éditions",
+          "type": "pdf",
+          "src": "media/docs/scobat-memoire-technique.pdf",
+          "titre": "Mémoire technique",
+          "info": ""
+        },
+        {
+          "groupe": "Éditions",
+          "type": "pdf",
+          "src": "media/docs/scobat-fiches-metier.pdf",
+          "titre": "Fiches métier",
+          "info": ""
+        },
+        {
+          "groupe": "Éditions",
+          "type": "pdf",
+          "src": "media/docs/scobat-photos.pdf",
+          "titre": "Reportage photo",
+          "info": ""
+        }
+      ]
+    },
+    {
+      "slug": "check-id",
+      "titre": "Check-ID",
+      "categorie": "Vidéo",
+      "role": "Réalisateur",
+      "client": "Projet BUT MMI",
+      "annee": "2023",
+      "couverture": "media/checkid.webp",
+      "resume": "Spot de deux minutes qui présente la solution Onfido à travers une fausse application conçue pour l'occasion.",
+      "outils": [
+        "Premiere Pro",
+        "After Effects",
+        "Figma"
+      ],
+      "medias": [
+        {
+          "groupe": "Le spot",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=kFT2kh2IGgc",
+          "titre": "Spot publicitaire",
+          "info": "2 min"
+        }
+      ]
+    },
+    {
+      "slug": "la-photonique",
+      "titre": "La Photonique",
+      "categorie": "Vidéo",
+      "role": "Cadreur et monteur",
+      "client": "IUT Lannion",
+      "annee": "2023",
+      "couverture": "media/photonique.webp",
+      "resume": "Documentaire de 14 minutes sur les métiers de la photonique, tourné dans les laboratoires lannionnais.",
+      "outils": [
+        "Premiere Pro"
+      ],
+      "medias": [
+        {
+          "groupe": "Le film",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=SpJd5RpsWEM",
+          "titre": "Reportage complet",
+          "info": "14 min"
+        }
+      ]
+    },
+    {
+      "slug": "cas-pratiques",
+      "titre": "Cas pratiques",
+      "categorie": "Vidéo",
+      "role": "Cadreur et monteur",
+      "client": "Recruteurs",
+      "annee": "2025",
+      "couverture": "media/cas-pratiques.webp",
+      "resume": "Montages réalisés en temps limité pour des entreprises, du brief à l’export.",
+      "outils": [
+        "Premiere Pro"
+      ],
+      "medias": [
+        {
+          "groupe": "The Kub",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=EPIlGQqUvoE",
+          "titre": "Montage dynamique",
+          "info": "1 min"
+        },
+        {
+          "groupe": "SmartWorkout",
+          "type": "youtube",
+          "src": "https://www.youtube.com/shorts/3E_f0e-CEOU",
+          "titre": "Short",
+          "info": "1 min"
+        }
+      ]
+    },
+    {
+      "slug": "cesson-volley",
+      "titre": "Cesson Volley",
+      "categorie": "Graphisme",
+      "role": "Graphiste et motion designer",
+      "client": "Projet fictif",
+      "annee": "2024",
+      "couverture": "media/cesson.webp",
+      "resume": "Habillage live et communiqués pour le club de volley de Cesson Saint-Brieuc : animations de score, fiches joueurs.",
+      "outils": [
+        "After Effects",
+        "Photoshop",
+        "Illustrator"
+      ],
+      "medias": [
+        {
+          "groupe": "Habillage live",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=m9vN4qYa7os",
+          "titre": "Animation joueur",
+          "info": ""
+        },
+        {
+          "groupe": "Habillage live",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=0THt2HMLxJQ",
+          "titre": "Score, variante 1",
+          "info": ""
+        },
+        {
+          "groupe": "Habillage live",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=lUw95mtQo6w",
+          "titre": "Score, variante 2",
+          "info": ""
+        },
+        {
+          "groupe": "Habillage live",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=Z_cIaU6El_g",
+          "titre": "Score, variante 3",
+          "info": ""
+        },
+        {
+          "groupe": "Communiqués de presse",
+          "type": "image",
+          "src": "media/cesson-1.webp",
+          "titre": "Communiqué 1",
+          "info": "A4"
+        },
+        {
+          "groupe": "Communiqués de presse",
+          "type": "image",
+          "src": "media/cesson-2.webp",
+          "titre": "Communiqué 2",
+          "info": "A4"
+        },
+        {
+          "groupe": "Communiqués de presse",
+          "type": "image",
+          "src": "media/cesson-3.webp",
+          "titre": "Communiqué 3",
+          "info": "A4"
+        },
+        {
+          "groupe": "Communiqués de presse",
+          "type": "image",
+          "src": "media/cesson-4.webp",
+          "titre": "Communiqué 4",
+          "info": "A4"
+        }
+      ]
+    },
+    {
+      "slug": "motion-design",
+      "titre": "Motion design",
+      "categorie": "Motion",
+      "role": "Motion designer",
+      "client": "Personnel",
+      "annee": "2024",
+      "couverture": "media/motion.webp",
+      "resume": "Boucles et petites histoires animées : explorations de rythme et de matière.",
+      "outils": [
+        "After Effects"
+      ],
+      "medias": [
+        {
+          "groupe": "Animations",
+          "type": "youtube",
+          "src": "https://www.youtube.com/shorts/Yuda_fgzcIU",
+          "titre": "Cœur d'artichaut",
+          "info": ""
+        },
+        {
+          "groupe": "Animations",
+          "type": "youtube",
+          "src": "https://youtu.be/naUg7n7tD04",
+          "titre": "Planète",
+          "info": ""
+        },
+        {
+          "groupe": "Animations",
+          "type": "youtube",
+          "src": "https://youtu.be/raOjz1KbwA8",
+          "titre": "Vinyle",
+          "info": ""
+        },
+        {
+          "groupe": "Animations",
+          "type": "youtube",
+          "src": "https://youtu.be/6pcF03w9phU",
+          "titre": "Feu",
+          "info": ""
+        },
+        {
+          "groupe": "Animations",
+          "type": "youtube",
+          "src": "https://youtu.be/cP2onN2tQZc",
+          "titre": "Océan",
+          "info": ""
+        },
+        {
+          "groupe": "Animations",
+          "type": "youtube",
+          "src": "https://youtu.be/jSC39rpFy8Y",
+          "titre": "Cryothérapie",
+          "info": "2 min"
+        },
+        {
+          "groupe": "Animations",
+          "type": "youtube",
+          "src": "https://youtu.be/Llvtifohmq4",
+          "titre": "Boucle",
+          "info": ""
+        }
+      ]
+    },
+    {
+      "slug": "animation-3d",
+      "titre": "Animation 3D",
+      "categorie": "Motion",
+      "role": "Artiste 3D",
+      "client": "Personnel",
+      "annee": "2023",
+      "couverture": "media/blender.webp",
+      "resume": "Court plan animé sous Blender, de la modélisation au rendu.",
+      "outils": [
+        "Blender"
+      ],
+      "medias": [
+        {
+          "groupe": "Rendu",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=su9Zpjx9ncY",
+          "titre": "Animation finale",
+          "info": ""
+        }
+      ]
+    },
+    {
+      "slug": "affiches",
+      "titre": "Affiches",
+      "categorie": "Graphisme",
+      "role": "Graphiste",
+      "client": "Personnel",
+      "annee": "2023",
+      "couverture": "media/posters.webp",
+      "resume": "Série d’affiches et d’illustrations personnelles.",
+      "outils": [
+        "Photoshop",
+        "Illustrator"
+      ],
+      "medias": [
+        {
+          "groupe": "Affiches",
+          "type": "image",
+          "src": "media/poster-1.webp",
+          "titre": "Affiche 1",
+          "info": ""
+        },
+        {
+          "groupe": "Affiches",
+          "type": "image",
+          "src": "media/poster-2.webp",
+          "titre": "Affiche 2",
+          "info": ""
+        },
+        {
+          "groupe": "Affiches",
+          "type": "image",
+          "src": "media/poster-3.webp",
+          "titre": "Affiche 3",
+          "info": ""
+        },
+        {
+          "groupe": "Affiches",
+          "type": "image",
+          "src": "media/poster-4.webp",
+          "titre": "Affiche 4",
+          "info": ""
+        },
+        {
+          "groupe": "Affiches",
+          "type": "image",
+          "src": "media/poster-5.webp",
+          "titre": "Affiche 5",
+          "info": ""
+        },
+        {
+          "groupe": "Affiches",
+          "type": "image",
+          "src": "media/poster-6.webp",
+          "titre": "Affiche 6",
+          "info": ""
+        },
+        {
+          "groupe": "Affiches",
+          "type": "image",
+          "src": "media/poster-7.webp",
+          "titre": "Affiche 7",
+          "info": ""
+        }
+      ]
+    },
+    {
+      "slug": "photographie",
+      "titre": "Photographie",
+      "categorie": "Photo",
+      "role": "Photographe",
+      "client": "Personnel",
+      "annee": "2023",
+      "couverture": "media/photographie.webp",
+      "resume": "Animalier au 70-350 et reportage de chantier, au Sony A6700.",
+      "outils": [
+        "Lightroom",
+        "Photoshop"
+      ],
+      "medias": [
+        {
+          "groupe": "Animalier",
+          "type": "image",
+          "src": "media/ecureuil.webp",
+          "titre": "Écureuil",
+          "info": ""
+        },
+        {
+          "groupe": "Animalier",
+          "type": "image",
+          "src": "media/mesange.webp",
+          "titre": "Mésange",
+          "info": ""
+        },
+        {
+          "groupe": "Animalier",
+          "type": "image",
+          "src": "media/corbeau.webp",
+          "titre": "Corbeau",
+          "info": ""
+        },
+        {
+          "groupe": "Animalier",
+          "type": "image",
+          "src": "media/mouette.webp",
+          "titre": "Mouette",
+          "info": ""
+        },
+        {
+          "groupe": "Chantier Scobat",
+          "type": "image",
+          "src": "media/chantier-1.webp",
+          "titre": "Chantier Scobat",
+          "info": ""
+        },
+        {
+          "groupe": "Chantier Scobat",
+          "type": "image",
+          "src": "media/chantier-2.webp",
+          "titre": "Chantier Scobat",
+          "info": ""
+        },
+        {
+          "groupe": "Chantier Scobat",
+          "type": "image",
+          "src": "media/chantier-3.webp",
+          "titre": "Chantier Scobat",
+          "info": ""
+        },
+        {
+          "groupe": "Chantier Scobat",
+          "type": "image",
+          "src": "media/chantier-4.webp",
+          "titre": "Chantier Scobat",
+          "info": ""
+        }
+      ]
+    },
+    {
+      "slug": "video-alternance",
+      "titre": "Vidéo alternance",
+      "categorie": "Motion",
+      "role": "Monteur",
+      "client": "Personnel",
+      "annee": "2025",
+      "couverture": "media/alternance.webp",
+      "resume": "Ma candidature en motion design, publiée sur LinkedIn.",
+      "outils": [
+        "After Effects"
+      ],
+      "medias": [
+        {
+          "groupe": "Le film",
+          "type": "youtube",
+          "src": "https://www.youtube.com/watch?v=bwmZr3AhyA0",
+          "titre": "Recherche d’alternance",
+          "info": "LinkedIn"
+        }
+      ]
+    }
+  ]
+}

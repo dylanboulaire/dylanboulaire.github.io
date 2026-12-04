@@ -1,0 +1,66 @@
+# Configuration de l'admin Pages CMS (https://app.pagescms.org)
+# Connecte-toi avec GitHub, choisis ce dépôt : tu modifies tout depuis un formulaire.
+media:
+  input: media
+  output: media
+content:
+  - name: projets
+    label: Projets
+    type: file
+    path: content/projets.json
+    format: json
+    fields:
+      - name: projets
+        label: Projets
+        type: object
+        list: true
+        fields:
+          - { name: titre, label: Titre, type: string, required: true }
+          - { name: slug, label: Adresse (sans espaces ni accents), type: string, required: true }
+          - name: categorie
+            label: Catégorie
+            type: select
+            options: { values: [Vidéo, Motion, Graphisme, Communication, Photo] }
+          - { name: role, label: Mon rôle, type: string }
+          - { name: client, label: Client, type: string }
+          - { name: annee, label: Année, type: string }
+          - { name: couverture, label: Image de couverture, type: image }
+          - { name: resume, label: Résumé, type: text }
+          - { name: outils, label: Logiciels, type: string, list: true }
+          - name: medias
+            label: Médias
+            type: object
+            list: true
+            fields:
+              - { name: groupe, label: Groupe (ex. Reportages vidéo), type: string }
+              - name: type
+                label: Type
+                type: select
+                options: { values: [youtube, image, video, pdf] }
+              - { name: src, label: Lien YouTube ou fichier, type: string }
+              - { name: titre, label: Titre, type: string }
+              - { name: info, label: Info courte, type: string }
+  - name: site
+    label: Infos du site
+    type: file
+    path: content/site.json
+    format: json
+    fields:
+      - { name: nom, label: Nom, type: string }
+      - { name: metier, label: Métier, type: string }
+      - { name: ville, label: Ville, type: string }
+      - { name: accroche, label: Accroche, type: text }
+      - { name: bio, label: Bio, type: text }
+      - { name: disponibilite, label: Disponibilité, type: string }
+      - { name: email, label: Email, type: string }
+      - { name: linkedin, label: LinkedIn, type: string }
+      - { name: cv, label: CV (PDF), type: file }
+      - { name: reel, label: Bande démo (MP4), type: file }
+      - name: materiel
+        label: Matériel
+        type: object
+        list: true
+        fields:
+          - { name: nom, label: Nom, type: string }
+          - { name: detail, label: Détail, type: string }
+      - { name: logiciels, label: Logiciels, type: string, list: true }

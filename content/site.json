@@ -1,0 +1,19 @@
+{
+  "nom": "Dylan Boulaire",
+  "metier": "Monteur vidéo, motion designer et graphiste",
+  "ville": "Lannion, Bretagne",
+  "accroche": "Je fabrique des images qui prennent leur temps : reportages, motion design, identités visuelles.",
+  "bio": "Étudiant en BUT MMI à l'IUT de Lannion, je passe de la caméra à la timeline puis à la mise en page. Deux stages en communication (Kernae, Scobat) m'ont appris à raconter une structure en quelques secondes d'image. En dehors des projets, je photographie les oiseaux au téléobjectif.",
+  "disponibilite": "Disponible pour une alternance et des missions freelance",
+  "email": "boulairedylan@gmail.com",
+  "linkedin": "https://www.linkedin.com/in/dylan-boulaire/",
+  "cv": "media/docs/cv-dylan-boulaire.pdf",
+  "reel": "media/reel.mp4",
+  "materiel": [
+    { "nom": "Sony A6700", "detail": "Boîtier APS-C, 4K 120 i/s" },
+    { "nom": "Sony 70-350 mm f/4.5-6.3", "detail": "Animalier et sport" },
+    { "nom": "Sigma 30 mm f/1.4", "detail": "Portrait et basse lumière" },
+    { "nom": "Black Mist 1/4 et 1/8", "detail": "Diffusion douce, rendu cinéma" }
+  ],
+  "logiciels": ["Premiere Pro", "After Effects", "DaVinci Resolve", "Photoshop", "Illustrator", "InDesign", "Lightroom", "Blender", "Figma"]
+}

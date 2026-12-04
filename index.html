@@ -1,761 +1,360 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-mode="aube">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dylan Boulaire — Portfolio | Montage Vidéo, Motion Design & Graphisme | IUT Lannion</title>
-
-    <!-- SEO META -->
-    <meta name="description" content="Portfolio de Dylan Boulaire, étudiant BUT MMI à l'IUT de Lannion. Spécialisé en montage vidéo, motion design, graphisme et communication visuelle. Stages chez Kernae et Scobat.">
-    <meta name="keywords" content="Dylan Boulaire, portfolio, MMI, IUT Lannion, montage vidéo, motion design, graphisme, communication, After Effects, Premiere Pro, Bretagne, alternance, stage">
-    <meta name="author" content="Dylan Boulaire">
-    <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://dylan-boulaire.fr/">
-
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://dylan-boulaire.fr/">
-    <meta property="og:title" content="Dylan Boulaire — Portfolio Montage Vidéo & Graphisme">
-    <meta property="og:description" content="Étudiant BUT MMI à Lannion — Montage vidéo, motion design, graphisme, communication visuelle. Découvrez mes réalisations.">
-    <meta property="og:image" content="https://dylan-boulaire.fr/assets/og-image.jpg">
-    <meta property="og:locale" content="fr_FR">
-
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Dylan Boulaire — Portfolio">
-    <meta name="twitter:description" content="Étudiant BUT MMI à Lannion — Montage vidéo, motion design, graphisme.">
-    <meta name="twitter:image" content="https://dylan-boulaire.fr/assets/og-image.jpg">
-
-    <!-- Structured Data (JSON-LD) -->
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "Dylan Boulaire",
-        "url": "https://dylan-boulaire.fr",
-        "image": "https://dylan-boulaire.fr/assets/CV_PHOTO-1_2026-06-02_19_09_24.160682.webp",
-        "jobTitle": "Étudiant BUT MMI — Monteur Vidéo & Graphiste",
-        "alumniOf": {
-            "@type": "EducationalOrganization",
-            "name": "IUT de Lannion",
-            "url": "https://iut-lannion.univ-rennes.fr"
-        },
-        "knowsAbout": ["Montage vidéo", "Motion Design", "Graphisme", "Adobe Premiere Pro", "After Effects", "Photoshop", "Communication visuelle"],
-        "sameAs": [
-            "https://www.linkedin.com/in/dylan-boulaire/"
-        ],
-        "email": "boulairedylan@gmail.com",
-        "address": {
-            "@type": "PostalAddress",
-            "addressRegion": "Bretagne",
-            "addressCountry": "FR"
-        }
-    }
-    </script>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" type='text/css' href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dylan Boulaire — Monteur vidéo, motion designer et graphiste à Lannion</title>
+<meta name="description" content="Portfolio de Dylan Boulaire : montage vidéo, reportage, motion design et graphisme. Étudiant BUT MMI à l'IUT de Lannion, disponible en alternance.">
+<link rel="canonical" href="https://dylanboulaire.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dylanboulaire.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Dylan Boulaire — Vidéo, motion et graphisme">
+<meta property="og:description" content="Reportages, motion design et identités visuelles. Lannion, Bretagne.">
+<meta property="og:image" content="https://dylanboulaire.github.io/media/og.jpg">
+<link rel="icon" href="assets/logo/favicon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Dylan Boulaire","jobTitle":"Monteur vidéo, motion designer et graphiste","address":{"@type":"PostalAddress","addressLocality":"Lannion","addressRegion":"Bretagne","addressCountry":"FR"},"email":"mailto:boulairedylan@gmail.com","url":"https://dylanboulaire.github.io/","sameAs":["https://www.linkedin.com/in/dylan-boulaire/"],"alumniOf":"IUT de Lannion"}</script>
+<style>
+/* VOICE    contemplatif, cinéma, peu de mots, beaucoup d'air
+   IDEA     le logo est un viseur : on regarde le travail à travers lui, comme un moniteur de tournage
+   PICTURE  le logo géant qui laisse voir la bande démo, qui s'incline vers la souris ; formes du logo qui dérivent au loin
+   COLOUR   Aube : ciel, lavande, encre sarcelle, grenat, or. Nuit : noir pur, blanc, gris, rien d'autre
+   TYPE     Gopher (la police déjà sur le site) seule, du Hairline géant au Medium
+   LAYOUT   un écran = un plan ; carrousel centré au clavier ; index texte ; fiche projet plein écran */
+@font-face{font-family:Gopher;src:url(assets/fonts/Gopher-Hairline.woff2) format("woff2");font-weight:100;font-display:swap}
+@font-face{font-family:Gopher;src:url(assets/fonts/Gopher-Light.woff2) format("woff2");font-weight:300;font-display:swap}
+@font-face{font-family:Gopher;src:url(assets/fonts/Gopher-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Gopher;src:url(assets/fonts/Gopher-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Gopher;src:url(assets/fonts/Gopher-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--sky:#8fcbea;--sky2:#d9eef7;--bg:#e8e5f0;--paper:#f6eee3;--ink:#1d3a44;--soft:#4f6f78;--line:#1d3a4426;--teal:#3e7480;--accent:#c23b4a;--gold:#c9a24a;--logo:#fff;--glow:#fff8e6;color-scheme:light}
+:root[data-mode=nuit]{--sky:#000;--sky2:#000;--bg:#000;--paper:#0a0a0a;--ink:#ededed;--soft:#8a8a8a;--line:#ffffff1f;--teal:#ededed;--accent:#ededed;--gold:#ededed;--logo:#fff;--glow:#ffffff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Gopher,ui-sans-serif,system-ui,sans-serif;overflow-x:clip;transition:background .6s,color .6s}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(5vw,18px)}
+h2{font-weight:100;font-size:clamp(40px,6vw,84px);line-height:1;letter-spacing:-.02em;margin:0 0 .4em}
+.muted{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 
-    <div class="mouse-glow"></div>
-    <div class="video-background">
-        <video autoplay muted loop playsinline>
-            <source src="assets/FOND_PORTFOLIO.mp4" type="video/mp4">
-        </video>
-        <div class="video-overlay"></div>
-    </div>
+<style>
+.top{position:fixed;inset:0 0 auto;z-index:40;display:flex;align-items:center;gap:24px;padding:16px max(5vw,18px);mix-blend-mode:normal}
+.top{transition:background .4s,backdrop-filter .4s}
+.top.solid{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:500;font-size:15px}
+.brand i{width:22px;height:26px;background:var(--ink);-webkit-mask:url(assets/logo/logo.svg) center/contain no-repeat;mask:url(assets/logo/logo.svg) center/contain no-repeat}
+.top nav{margin-left:auto;display:flex;gap:clamp(12px,2.5vw,32px);font-size:15px}
+.top nav a{text-decoration:none;padding:10px 0}
+.top nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.mode{display:flex;border:1px solid var(--line);border-radius:99px;padding:3px;font-size:13px}
+.mode button{padding:6px 12px;border-radius:99px;min-height:34px}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(max-width:640px){.top nav a:not(:last-child){display:none}.brand span{display:none}}
+</style>
+<header class="top">
+  <a class="brand" href="#top"><i aria-hidden="true"></i><span>Dylan Boulaire</span></a>
+  <nav aria-label="Principale"><a href="#projets">Projets</a><a href="#apropos">À propos</a><a href="#contact">Contact</a></nav>
+  <div class="mode" role="group" aria-label="Ambiance">
+    <button data-set="aube" aria-pressed="true">Aube</button><button data-set="nuit" aria-pressed="false">Nuit</button>
+  </div>
+</header>
 
-    <!-- MOBILE NAV OVERLAY -->
-    <div class="nav-overlay">
-        <div class="nav-overlay-links">
-            <span class="nav-link-btn" onclick="scrollToSection('work')">RÉALISATIONS</span>
-            <a href="contact.html">CONTACT</a>
-            <a href="galerie.html">GALERIE</a>
-            <span class="nav-link-btn" onclick="scrollToSection('gear')" style="font-size:1.4rem; opacity:0.35; letter-spacing:2px; margin-top:10px;">ÉQUIPEMENTS</span>
-        </div>
-        <div class="nav-overlay-actions">
-            <button class="theme-toggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button>
-            <a href="https://www.linkedin.com/in/dylan-boulaire/" target="_blank"><i class="fab fa-linkedin-in"></i></a>
-            <a href="mailto:boulairedylan@gmail.com"><i class="fas fa-envelope"></i></a>
-        </div>
-    </div>
+<style>
+.hero{position:relative;min-height:100svh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:4vw;padding:110px max(5vw,18px) 70px;background:linear-gradient(180deg,var(--sky) 0%,var(--sky2) 58%,var(--bg) 100%);overflow:hidden;isolation:isolate}
+.drift{position:absolute;z-index:-1;background:var(--logo);opacity:.35;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;will-change:transform}
+[data-mode=nuit] .drift{opacity:.045}
+.d1{--m:url(assets/logo/dome.png);width:38vw;aspect-ratio:628/537;left:-10vw;top:46%}
+.d2{--m:url(assets/logo/tri.png);width:22vw;aspect-ratio:322/220;right:4vw;top:-6vw}
+.d3{--m:url(assets/logo/tri.png);width:12vw;aspect-ratio:322/220;left:38%;bottom:-3vw;transform:rotate(180deg)}
+.glow{position:absolute;z-index:-1;width:60vmax;height:60vmax;left:0;top:0;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent);opacity:.55;pointer-events:none;translate:-50% -50%}
+[data-mode=nuit] .glow{opacity:.07}
+.name{font-weight:100;font-size:clamp(64px,10.5vw,168px);line-height:.88;letter-spacing:-.035em;margin:0}
+.role{font-size:clamp(18px,1.7vw,22px);font-weight:300;max-width:30ch;margin:28px 0 8px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border-radius:99px;border:1px solid var(--ink);text-decoration:none;font-weight:500;font-size:15px;transition:background .3s,color .3s}
+.btn.solid,.btn:hover{background:var(--ink);color:var(--bg)}
+.viewer{position:relative;justify-self:center;width:min(100%,62vh,560px);aspect-ratio:628/758;perspective:900px}
+.lens{position:absolute;inset:0;-webkit-mask:url(assets/logo/logo.svg) center/contain no-repeat;mask:url(assets/logo/logo.svg) center/contain no-repeat;background:var(--logo);transform-style:preserve-3d;will-change:transform;transition:background .6s}
+.lens video{width:100%;height:100%;object-fit:cover;opacity:.95;mix-blend-mode:normal}
+[data-mode=aube] .lens video{filter:saturate(.85) contrast(1.05)}
+.ball-spot{position:absolute;left:24%;top:71%;width:52%;height:29%;border-radius:8px;cursor:pointer}
+.hud{position:absolute;left:max(5vw,18px);right:max(5vw,18px);bottom:22px;display:flex;justify-content:space-between;font-size:13px;font-variant-numeric:tabular-nums;color:var(--soft)}
+.rec::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:8px;animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(max-width:820px){.hero{grid-template-columns:1fr;padding-top:96px;gap:24px}.viewer{order:-1;width:min(70vw,340px)}.d1{width:70vw}.d2{width:40vw}}
+</style>
+<section class="hero" id="top">
+  <div class="drift d1" aria-hidden="true"></div><div class="drift d2" aria-hidden="true"></div><div class="drift d3" aria-hidden="true"></div>
+  <div class="glow" aria-hidden="true"></div>
+  <div>
+    <h1 class="name">Dylan<br>Boulaire</h1>
+    <p class="role" id="role">Monteur vidéo, motion designer et graphiste</p>
+    <p class="muted" id="ville">Lannion, Bretagne</p>
+    <div class="cta"><a class="btn solid" href="#projets">Voir les projets</a><a class="btn" href="#contact">Me contacter</a></div>
+  </div>
+  <div class="viewer" id="viewer">
+    <div class="lens" id="lens"><video id="reel" src="media/reel.mp4" poster="media/reel-poster.jpg" muted loop playsinline autoplay preload="metadata" aria-label="Extraits de la bande démo"></video></div>
+    <button class="ball-spot" id="spot" aria-label="Le triangle du logo"></button>
+  </div>
+  <div class="hud" aria-hidden="true"><span class="rec" id="tc">00:00:00:00</span><span id="hudmode">Aube · 25 i/s</span></div>
+</section>
 
-    <header>
-        <nav class="nav-left">
-            <ul>
-                <li><a onclick="scrollToSection('work')" class="active-link">RÉALISATIONS</a></li>
-                <li><a href="contact.html">CONTACT</a></li>
-                <li><a href="galerie.html">GALERIE</a></li>
-            </ul>
-        </nav>
-        <div class="logo-center">
-            <a href="index.html"><img src="assets/logo.png" alt="Logo DB" class="logo-img"></a>
-        </div>
-        <div class="nav-right">
-            <button class="theme-toggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button>
-            <a href="https://www.linkedin.com/in/dylan-boulaire/" target="_blank"><i class="fab fa-linkedin-in"></i></a>
-            <a href="mailto:boulairedylan@gmail.com"><i class="fas fa-envelope"></i></a>
-        </div>
-        <button class="burger-menu" aria-label="Menu">
-            <span></span><span></span><span></span>
-        </button>
-    </header>
+<style>
+.work{padding:clamp(70px,9vw,130px) 0 40px}
+.work-head{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{min-height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);font-size:14px}
+.filters button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.track{display:flex;gap:2.5vw;overflow-x:auto;scroll-snap-type:x mandatory;padding:40px calc(50% - min(23vw,280px)) 30px;scrollbar-width:none;cursor:grab}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 min(46vw,560px);scroll-snap-align:center;aspect-ratio:4/3;border-radius:6px;overflow:hidden;position:relative;transform:scale(.8);opacity:.45;filter:grayscale(.6);transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .7s,filter .7s;background:var(--paper)}
+.slide.on{transform:scale(1);opacity:1;filter:none}
+.slide img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.slide button{position:absolute;inset:0}
+.caption{text-align:center;min-height:120px}
+.caption h3{font-weight:300;font-size:clamp(32px,4.4vw,56px);line-height:1.05;margin:0}
+.caption p{margin:6px 0 0;color:var(--soft);font-size:15px}
+.nav2{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:12px;font-variant-numeric:tabular-nums;font-size:14px;color:var(--soft)}
+.nav2 button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);font-size:18px}
+.nav2 button:hover{border-color:var(--ink)}
+.index{list-style:none;padding:0;margin:70px 0 0;border-top:1px solid var(--line)}
+.index li{border-bottom:1px solid var(--line)}
+.index a{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) 80px;gap:16px;padding:18px 0;text-decoration:none;align-items:baseline;transition:padding .4s}
+.index a:hover{padding-left:14px}
+.index b{font-weight:400;font-size:22px}
+.index span{color:var(--soft);font-size:15px}
+.index em{font-style:normal;text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+@media(max-width:600px){.slide{flex-basis:76vw}.track{padding-inline:12vw}.index a{grid-template-columns:1fr auto}.index span{display:none}}
+</style>
+<section class="work" id="projets" aria-labelledby="t-proj">
+  <div class="wrap work-head">
+    <h2 id="t-proj">Projets</h2>
+    <div class="filters" id="filters" role="group" aria-label="Filtrer les projets"></div>
+  </div>
+  <div class="track" id="track" tabindex="0" aria-label="Carrousel des projets. Flèches pour naviguer, Entrée pour ouvrir."></div>
+  <div class="wrap">
+    <div class="caption" aria-live="polite"><h3 id="capT"></h3><p id="capM"></p></div>
+    <div class="nav2"><button id="prev" aria-label="Projet précédent">←</button><span id="count"></span><button id="next" aria-label="Projet suivant">→</button></div>
+    <ul class="index" id="index"></ul>
+  </div>
+</section>
 
-    <section id="home" class="hero-content">
-        <div class="badge">ÉTUDIANT IUT LANNION</div>
-        <h1>DYLAN<br>BOULAIRE</h1>
-        <div class="scroll-down" onclick="scrollToSection('work')"><span></span></div>
-    </section>
+<style>
+.about{padding:clamp(70px,9vw,130px) 0;background:var(--paper);transition:background .6s}
+.about .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6vw}
+.about p.big{font-size:clamp(20px,2vw,26px);font-weight:300;line-height:1.45;max-width:36ch;margin:0 0 24px}
+.dispo{display:inline-flex;align-items:center;gap:10px;font-size:15px}
+.dispo::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--teal)}
+.kit h3{font-weight:500;font-size:15px;margin:0 0 10px;color:var(--soft)}
+.kit ul{list-style:none;padding:0;margin:0 0 34px}
+.kit li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
+.kit li span{color:var(--soft);text-align:right}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags span{padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:14px}
+@media(max-width:820px){.about .wrap{grid-template-columns:1fr}}
+</style>
+<section class="about" id="apropos" aria-labelledby="t-about">
+  <div class="wrap">
+    <div><h2 id="t-about">À propos</h2><p class="big" id="bio"></p><p class="dispo" id="dispo"></p></div>
+    <div class="kit"><h3>Matériel</h3><ul id="gear"></ul><h3>Logiciels</h3><div class="tags" id="soft"></div></div>
+  </div>
+</section>
 
-    <section id="work" class="projects-section">
-        <div class="section-header reveal-on-scroll">
-            <div class="section-title">
-                <h2>RÉALISATIONS</h2>
-                <p>Une sélection de mes travaux récents.</p>
-            </div>
-            <div class="filters">
-                <button class="filter-btn active" onclick="filterProjects('all')">Tout</button>
-                <button class="filter-btn" onclick="filterProjects('video')">Vidéo</button>
-                <button class="filter-btn" onclick="filterProjects('graphisme')">Graphisme</button>
-                <button class="filter-btn" onclick="filterProjects('comm')">Communication</button>
-            </div>
-        </div>
-        <div class="projects-grid" id="grid"></div>
-    </section>
+<style>
+.contact{position:relative;overflow:hidden;padding:clamp(80px,10vw,150px) 0 0;background:linear-gradient(180deg,var(--bg),var(--sky2) 70%,var(--sky))}
+.mail{display:block;font-weight:100;font-size:clamp(30px,6.4vw,96px);line-height:1;letter-spacing:-.02em;text-decoration:none;overflow-wrap:anywhere;margin:10px 0 30px}
+.mail:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:10px}
+.links{display:flex;flex-wrap:wrap;gap:12px}
+.bigmark{display:block;width:min(70vw,700px);aspect-ratio:628/758;margin:60px auto -38%;background:var(--logo);-webkit-mask:url(assets/logo/logo.svg) center/contain no-repeat;mask:url(assets/logo/logo.svg) center/contain no-repeat;opacity:.9}
+[data-mode=nuit] .bigmark{opacity:.08}
+footer{position:relative;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:18px max(5vw,18px);font-size:13px;color:var(--soft)}
+</style>
+<section class="contact" id="contact" aria-labelledby="t-contact">
+  <div class="wrap">
+    <h2 id="t-contact">Un projet, une alternance ?</h2>
+    <a class="mail" id="mail" href="mailto:boulairedylan@gmail.com">boulairedylan@gmail.com</a>
+    <div class="links"><a class="btn" id="li" href="https://www.linkedin.com/in/dylan-boulaire/">LinkedIn</a><a class="btn" id="cv" href="#">Télécharger le CV</a></div>
+  </div>
+  <i class="bigmark" aria-hidden="true"></i>
+</section>
+<footer><span>© 2026 Dylan Boulaire</span><span>Indice : le triangle du logo cache une balle.</span></footer>
 
-    <!-- EQUIPMENT & SOFTWARE SECTION -->
-    <section id="gear" class="gear-section">
-        <div class="section-header reveal-on-scroll" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
-            <div class="section-title">
-                <h2>ÉQUIPEMENTS & OUTILS</h2>
-                <p>Le matériel et les logiciels avec lesquels je travaille.</p>
-            </div>
-        </div>
+<style>
+.sheet{position:fixed;inset:0;z-index:60;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .7s cubic-bezier(.7,0,.2,1);visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.sheet-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:14px max(5vw,18px);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+.sheet-bar button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px}
+.cover{width:100%;max-height:62vh;object-fit:cover;display:block}
+.sheet h2{margin-top:40px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin:30px 0;padding:20px 0;border-block:1px solid var(--line);font-size:15px}
+.meta dt{color:var(--soft);font-size:13px}.meta dd{margin:2px 0 0}
+.lead{font-size:clamp(19px,1.8vw,24px);font-weight:300;max-width:46ch}
+.group{margin:56px 0}
+.group h3{font-weight:400;font-size:24px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.media{position:relative;border-radius:6px;overflow:hidden;background:var(--paper);text-align:left;padding:0;display:block;text-decoration:none}
+.media .ph{aspect-ratio:16/9;display:grid;place-items:center;background:linear-gradient(135deg,var(--teal),var(--ink));color:var(--bg)}
+.media img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.media.tall img{aspect-ratio:3/4}
+.media .t{display:block;padding:10px 12px 12px;font-size:15px}.media .t small{display:block;color:var(--soft);font-size:13px}
+.media iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+.play{position:absolute;left:12px;top:12px;width:42px;height:42px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center;font-size:14px}
+.lb{position:fixed;inset:0;z-index:80;background:#000e;display:none;place-items:center;padding:4vw}
+.lb.open{display:grid}.lb img{max-width:100%;max-height:88vh;object-fit:contain}
+.lb button{position:absolute;top:14px;right:14px;color:#fff;min-height:44px;padding:0 16px;border:1px solid #fff5;border-radius:99px}
+</style>
+<article class="sheet" id="sheet" aria-modal="true" role="dialog" aria-labelledby="sT"><div class="sheet-bar"><span id="sTc" class="muted"></span><button id="close">Fermer</button></div><div id="sBody"></div></article>
+<div class="lb" id="lb" role="dialog" aria-label="Image agrandie"><img id="lbImg" alt=""><button id="lbX">Fermer</button></div>
 
-        <div class="gear-grid">
-            <!-- MATÉRIEL -->
-            <div class="reveal-on-scroll">
-                <div class="gear-column-title">
-                    <i class="fas fa-camera" style="color:var(--btn-color)"></i>
-                    MATÉRIEL
-                </div>
-                <div class="gear-items">
-                    <div class="gear-item">
-                        <div class="gear-img-wrap">
-                            <img src="assets/gear/a6700.jpg" alt="Sony A6700" onerror="this.parentNode.innerHTML='<div class=\'gear-icon-fallback\'>📷</div>'">
-                        </div>
-                        <div class="gear-info">
-                            <span class="gear-name">Sony A6700</span>
-                            <span class="gear-detail">Boîtier APS-C hybride — Photo & Vidéo 4K 120fps</span>
-                        </div>
-                    </div>
-                    <div class="gear-item">
-                        <div class="gear-img-wrap">
-                            <img src="assets/gear/70-350.jpg" alt="Sony 70-350mm" onerror="this.parentNode.innerHTML='<div class=\'gear-icon-fallback\'>🔭</div>'">
-                        </div>
-                        <div class="gear-info">
-                            <span class="gear-name">Sony 70-350mm f/4.5-6.3</span>
-                            <span class="gear-detail">Téléobjectif — Animalier & Sport</span>
-                        </div>
-                    </div>
-                    <div class="gear-item">
-                        <div class="gear-img-wrap">
-                            <img src="assets/gear/sigma30.jpg" alt="Sigma 30mm" onerror="this.parentNode.innerHTML='<div class=\'gear-icon-fallback\'>🎯</div>'">
-                        </div>
-                        <div class="gear-info">
-                            <span class="gear-name">Sigma 30mm f/1.4</span>
-                            <span class="gear-detail">Focale fixe lumineuse — Portraits & Low Light</span>
-                        </div>
-                    </div>
-                    <div class="gear-item">
-                        <div class="gear-img-wrap">
-                            <img src="assets/gear/blackmist14.jpg" alt="Black Mist 1/4" onerror="this.parentNode.innerHTML='<div class=\'gear-icon-fallback\'>✨</div>'">
-                        </div>
-                        <div class="gear-info">
-                            <span class="gear-name">Black Mist Filter 1/4</span>
-                            <span class="gear-detail">Filtre diffuseur — Effet cinématique doux</span>
-                        </div>
-                    </div>
-                    <div class="gear-item">
-                        <div class="gear-img-wrap">
-                            <img src="assets/gear/blackmist18.jpg" alt="Black Mist 1/8" onerror="this.parentNode.innerHTML='<div class=\'gear-icon-fallback\'>🌫️</div>'">
-                        </div>
-                        <div class="gear-info">
-                            <span class="gear-name">Black Mist Filter 1/8</span>
-                            <span class="gear-detail">Filtre diffuseur léger — Touche subtile de grain</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<style>
+.cursor{position:fixed;left:0;top:0;z-index:90;width:22px;height:16px;pointer-events:none;background:var(--ink);-webkit-mask:url(assets/logo/tri.png) center/contain no-repeat;mask:url(assets/logo/tri.png) center/contain no-repeat;transition:width .3s,height .3s,background .6s;mix-blend-mode:normal}
+.cursor-label{position:fixed;left:0;top:0;z-index:91;pointer-events:none;font-size:13px;padding:4px 10px;border-radius:99px;background:var(--ink);color:var(--bg);opacity:0;transition:opacity .25s}
+.cursor-label.on{opacity:1}
+@media (hover:none),(pointer:coarse){.cursor,.cursor-label{display:none}}
+#court{position:fixed;inset:0;z-index:85;pointer-events:none;display:none}
+#court.on{display:block}
+.score{position:fixed;top:76px;left:50%;translate:-50% 0;z-index:86;padding:10px 20px;border-radius:99px;background:var(--ink);color:var(--bg);font-variant-numeric:tabular-nums;font-size:15px;display:none}
+.score.on{display:block}
+body.racket{cursor:none}
+</style>
+<div class="cursor" id="cur" aria-hidden="true"></div><div class="cursor-label" id="curL" aria-hidden="true">Ouvrir</div>
+<canvas id="court" aria-hidden="true"></canvas><div class="score" id="score" role="status"></div>
 
-            <!-- LOGICIELS — FIX: updated logos for Canva, G Suite, Notion, Trello, Miro -->
-            <div class="reveal-on-scroll">
-                <div class="gear-column-title">
-                    <i class="fas fa-layer-group" style="color:var(--btn-color)"></i>
-                    LOGICIELS
-                </div>
-                <div class="software-grid">
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/4/40/Adobe_Premiere_Pro_CC_icon.svg" class="sw-logo" alt="Premiere Pro">
-                        <span>Premiere Pro</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/c/cb/Adobe_After_Effects_CC_icon.svg" class="sw-logo" alt="After Effects">
-                        <span>After Effects</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/a/af/Adobe_Photoshop_CC_icon.svg" class="sw-logo" alt="Photoshop">
-                        <span>Photoshop</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/f/fb/Adobe_Illustrator_CC_icon.svg" class="sw-logo" alt="Illustrator">
-                        <span>Illustrator</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/4/48/Adobe_InDesign_CC_icon.svg" class="sw-logo" alt="InDesign">
-                        <span>InDesign</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/b/b6/Adobe_Photoshop_Lightroom_CC_logo.svg" class="sw-logo" alt="Lightroom"
-                             onerror="this.src='https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/adobelightroom.svg'; this.style.filter='invert(1)';">
-                        <span>Lightroom</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/0/0c/Blender_logo_no_text.svg" class="sw-logo" alt="Blender">
-                        <span>Blender</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/3/33/Figma-logo.svg" class="sw-logo" alt="Figma">
-                        <span>Figma</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/9/90/DaVinci_Resolve_17_logo.svg" class="sw-logo" alt="DaVinci">
-                        <span>DaVinci</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/fr/b/b8/Canva_logo.svg" class="sw-logo sw-canva" alt="Canva">
-                        <span>Canva</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/3/3c/Google_Favicon_2025.svg" class="sw-logo sw-google" alt="Google Workspace">
-                        <span>G Suite</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://cdn.jsdelivr.net/npm/simple-icons@v11/icons/notion.svg" class="sw-logo sw-notion" alt="Notion">
-                        <span>Notion</span>
-                    </div>
-                    <div class="software-item">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Antu_trello.svg/960px-Antu_trello.svg.png?_=20160706133331" class="sw-logo sw-trello" alt="Trello">
-                        <span>Trello</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- FIX: Secret hint removed as requested -->
-    </section>
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const root=document.documentElement, reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let projets=[], view=[], cur=0, filtre='Tout';
 
-    <footer><p>&copy; 2024 Dylan Boulaire. Tous droits réservés.</p></footer>
+/* Ambiance Aube / Nuit */
+function setMode(m){root.dataset.mode=m;document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.set===m));$('#hudmode').textContent=(m==='aube'?'Aube':'Nuit')+' · 25 i/s';try{localStorage.setItem('mode',m)}catch(e){}}
+let saved=null;try{saved=localStorage.getItem('mode')}catch(e){}
+setMode(saved||(root.dataset.theme==='dark'||matchMedia('(prefers-color-scheme:dark)').matches?'nuit':'aube'));
+document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.set));
 
-    <!-- PROJECT MODAL -->
-    <div class="modal-overlay" id="modal">
-        <div class="modal-container">
-            <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
-            <div class="modal-viewer">
-                <button class="carousel-btn prev-btn" onclick="moveSlide(-1)"><i class="fas fa-chevron-left"></i></button>
-                <button class="carousel-btn next-btn" onclick="moveSlide(1)"><i class="fas fa-chevron-right"></i></button>
-                <div id="main-viewer" style="width:100%; height:100%; display:flex; justify-content:center; align-items:center;"></div>
-            </div>
-            <div class="modal-sidebar">
-                <!-- FIX: Mobile tabs for easy navigation on small screens -->
-                <div class="modal-tabs">
-                    <button class="modal-tab active" onclick="switchModalTab('info')">Infos</button>
-                    <button class="modal-tab" onclick="switchModalTab('files')">Fichiers</button>
-                </div>
-                <div class="sidebar-header modal-tab-panel" id="tab-info">
-                    <div class="cat-year-row">
-                        <span class="modal-cat" id="m-cat">CAT</span>
-                        <span class="modal-year" id="m-year">2024</span>
-                    </div>
-                    <h2 class="modal-title" id="m-title">Titre</h2>
-                    <p class="modal-role" id="m-role">Rôle</p>
-                    <div class="accordion-container">
-                        <div class="accordion-item">
-                            <button class="accordion-btn" onclick="toggleAccordion(this)">
-                                Contexte & Description <i class="fas fa-chevron-down"></i>
-                            </button>
-                            <div class="accordion-content">
-                                <div class="inner-content">
-                                    <p id="m-desc"></p>
-                                    <p style="margin-top:10px; font-weight:700;">CLIENT : <span id="m-client" style="font-weight:400;"></span></p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="accordion-item">
-                            <button class="accordion-btn" onclick="toggleAccordion(this)">
-                                Logiciels Utilisés <i class="fas fa-chevron-down"></i>
-                            </button>
-                            <div class="accordion-content">
-                                <div class="inner-content" id="m-tools"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="file-explorer modal-tab-panel" id="tab-files" id="file-tree"></div>
-            </div>
-        </div>
-    </div>
+/* Barre du haut lisible quand on défile */
+const top_=$('.top');addEventListener('scroll',()=>top_.classList.toggle('solid',scrollY>innerHeight*.6),{passive:true});
 
-    <script src="script.js"></script>
-    <script>
-        // ── TOOL ICON HELPER ───────────────────────────────────────────
-        const SW_LOGOS = {
-            premiere:     'https://upload.wikimedia.org/wikipedia/commons/4/40/Adobe_Premiere_Pro_CC_icon.svg',
-            aftereffects: 'https://upload.wikimedia.org/wikipedia/commons/c/cb/Adobe_After_Effects_CC_icon.svg',
-            photoshop:    'https://upload.wikimedia.org/wikipedia/commons/a/af/Adobe_Photoshop_CC_icon.svg',
-            illustrator:  'https://upload.wikimedia.org/wikipedia/commons/f/fb/Adobe_Illustrator_CC_icon.svg',
-            indesign:     'https://upload.wikimedia.org/wikipedia/commons/4/48/Adobe_InDesign_CC_icon.svg',
-            lightroom:    'https://upload.wikimedia.org/wikipedia/commons/b/b6/Adobe_Photoshop_Lightroom_CC_logo.svg',
-            canva:        'https://upload.wikimedia.org/wikipedia/fr/b/b8/Canva_logo.svg',
-            blender:      'https://upload.wikimedia.org/wikipedia/commons/0/0c/Blender_logo_no_text.svg',
-            figma:        'https://upload.wikimedia.org/wikipedia/commons/3/33/Figma-logo.svg',
-            gsuite:       'https://upload.wikimedia.org/wikipedia/commons/3/3c/Google_Favicon_2025.svg',
-            davinci:      'https://upload.wikimedia.org/wikipedia/commons/9/90/DaVinci_Resolve_17_logo.svg',
-            notion:       'https://upload.wikimedia.org/wikipedia/commons/4/45/Notion_app_logo.png',
-            trello:       'https://upload.wikimedia.org/wikipedia/en/thumb/8/8c/Trello_logo.svg/640px-Trello_logo.svg.png',
-        };
-        function swIcon(key, label) {
-            const src = SW_LOGOS[key];
-            // simple-icons need brightness inversion on dark bg
-            const simpleIconKeys = ['notion'];
-            const extraClass = simpleIconKeys.includes(key) ? ` sw-${key}` : '';
-            if (src) return `<img src="${src}" class="tool-icon-img${extraClass}" alt="${label}" title="${label}">`;
-            return `<span class="tool-icon-text">${label}</span>`;
-        }
+/* Timecode qui tourne comme sur un moniteur */
+const t0=performance.now(),p2=n=>String(n).padStart(2,'0');
+setInterval(()=>{const f=Math.floor((performance.now()-t0)/40);$('#tc').textContent=`${p2(Math.floor(f/90000))}:${p2(Math.floor(f/1500)%60)}:${p2(Math.floor(f/25)%60)}:${p2(f%25)}`},40);
 
-        // FIX: Mobile tab switching for modal
-        function switchModalTab(tab) {
-            document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.modal-tab-panel').forEach(p => p.classList.remove('active'));
-            event.target.classList.add('active');
-            if (tab === 'info') {
-                document.getElementById('tab-info').classList.add('active');
-            } else {
-                document.getElementById('tab-files').classList.add('active');
-            }
-        }
+/* Souris : lumière, logo qui s'incline, formes qui dérivent, curseur triangle */
+let mx=innerWidth/2,my=innerHeight/2,lx=mx,ly=my,t=0;
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
+const lens=$('#lens'),glow=$('.glow'),drifts=[...document.querySelectorAll('.drift')],cursor=$('#cur'),curL=$('#curL');
+function loop(){
+  t+=.004;lx+=(mx-lx)*.06;ly+=(my-ly)*.06;
+  const nx=lx/innerWidth-.5,ny=ly/innerHeight-.5;
+  if(!reduce){
+    lens.style.transform=`rotateY(${nx*14}deg) rotateX(${-ny*12}deg)`;
+    glow.style.left=lx+'px';glow.style.top=(ly+scrollY)+'px';
+    drifts.forEach((d,i)=>{const k=(i+1)*14;d.style.translate=`${-nx*k+Math.sin(t+i*2)*18}px ${-ny*k+Math.cos(t*.8+i)*14}px`;d.style.rotate=`${Math.sin(t*.5+i)*6+(i===2?180:0)}deg`});
+  }
+  cursor.style.transform=`translate(${mx-4}px,${my-4}px)`;curL.style.transform=`translate(${mx+16}px,${my+14}px)`;
+  requestAnimationFrame(loop);
+}
+loop();
+document.addEventListener('pointerover',e=>{const s=e.target.closest('.slide button,.index a');curL.classList.toggle('on',!!s)});
 
-        // ── PROJECTS DATA ─────────────────────────────────────────────
-        const projects = [
-            {
-                id: 1, title: "Kernae", category: "comm", role: "Stagiaire Communication",
-                client: "Fonds Kernae", year: "2023",
-                thumb: "assets/miniatures/projet6.png",
-                desc: "Stage de 4 mois. Création de contenus variés : vidéos, visuels, print.",
-                tools: [
-                    { key: 'premiere',     label: 'Premiere Pro' },
-                    { key: 'indesign',     label: 'InDesign' },
-                    { key: 'canva',        label: 'Canva' },
-                    { key: 'aftereffects', label: 'After Effects' }
-                ],
-                content: {
-                    "Reportages Vidéo": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=6LOC3zduma8", title: "Épisode 0", info: "Motion Présentation Kernae" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=uwLIlUE2p00", title: "Épisode 1", info: "COB Formation" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=Ds9CT0xIbic", title: "Épisode 2", info: "Restaurant Alma" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=jgEu86FEMS4", title: "Épisode 3", info: "Tribu de Tachenn" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=VpPzsADjFzE", title: "Épisode 4", info: "Wake Up Café" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=fFYbpAwcI0M", title: "Épisode 5", info: "Envolée de la Chrysalide" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=75b7hG7OIx8", title: "Épisode 6", info: "Bureaux du Coeur" }
-                    ],
-                    "Podcasts": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=VgBe1zzPbq0&t=59s", title: "Podcast 1", info: "Format Reel" }
-                    ],
-                    "Newsletter": [
-                        { type: "pdf", src: "assets/miniatures/KERNAE/newsletter8.pdf", title: "Header", info: "Graphisme" }
-                    ],
-                    "Réseaux Sociaux": [
-                        { type: "pdf", src: "assets/miniatures/KERNAE/caroussel_linkedin6.pdf", title: "Post LinkedIn", info: "Visuel 1" }
-                    ],
-                    "Print & Rapport": [
-                        { type: "pdf", src: "assets/miniatures/KERNAE/rapport_activite31.pdf", title: "Rapport d'activité", info: "Rapport" }
-                    ],
-                    "Miniatures Podcast": [
-                        { type: "image", src: "assets/miniatures/KERNAE/podcast5.png", title: "V1", info: "Proposition" },
-                        { type: "image", src: "assets/miniatures/KERNAE/podcast1.png", title: "V2", info: "Proposition" },
-                        { type: "image", src: "assets/miniatures/KERNAE/podcast3.png", title: "V3", info: "Proposition" }
-                    ]
-                }
-            },
-            {
-                id: 2, title: "Scobat", category: "comm", role: "Stagiaire Communication",
-                client: "Scobat", year: "2024",
-                thumb: "assets/miniatures/SCOBAT/Scobat.png",
-                desc: "Deuxième stage en BUT MMI. Réalisation de contenus de communication.",
-                tools: [
-                    { key: 'premiere',    label: 'Premiere Pro' },
-                    { key: 'illustrator', label: 'Illustrator' }
-                ],
-                content: {
-                    "Vidéo Scobat": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=uID1Cq0S92g", title: "Vidéo Scobat", info: "Vidéo courte pour site web" }
-                    ],
-                    "Photos Scobat": [
-                        { type: "pdf", src: "assets/miniatures/SCOBAT/Photos%20Scobat.pdf", title: "Photos Scobat", info: "Photos prises durant le stage" }
-                    ],
-                    "Calendrier Tryptique": [
-                        { type: "pdf", src: "assets/miniatures/SCOBAT/Calendrier%20Scobat.pdf", title: "Calendrier Scobat", info: "Calendrier" },
-                        { type: "image", src: "assets/miniatures/SCOBAT/MOCKUP%20CALENDRIER%201.png", title: "Mockup 1", info: "Mockup" },
-                        { type: "image", src: "assets/miniatures/SCOBAT/MOCKUP%20CALENDRIER%202.png", title: "Mockup 2", info: "Mockup" }
-                    ],
-                    "Livret d'accueil": [
-                        { type: "pdf", src: "assets/miniatures/SCOBAT/LIVRET%20ACCUEIL.pdf", title: "Livret D'accueil", info: "Format Papier" }
-                    ],
-                    "Charte Graphique": [
-                        { type: "pdf", src: "assets/miniatures/SCOBAT/CHARTE_GRAPHIQUE_compressed.pdf", title: "Charte Graphique", info: "Modernisation SCOBAT" }
-                    ],
-                    "Mémoire Technique": [
-                        { type: "pdf", src: "MEMOIRE%20TECHNIQUE%20PAYSAGE_compressed.pdf", title: "Mémoire Technique", info: "Support interactif" }
-                    ],
-                    "Autres créations": [
-                        { type: "pdf", src: "assets/miniatures/SCOBAT/LIVRET_EPARGNE_SALARIALE.pdf", title: "Livret Épargne Salariale", info: "Interne" },
-                        { type: "pdf", src: "assets/miniatures/SCOBAT/FICHES%20METIER.pdf", title: "Fiches Métier", info: "Externe" },
-                        { type: "image", src: "assets/miniatures/SCOBAT/Carte%20de%20voeux%20Scobat.png", title: "Carte de Voeux 2025", info: "Interne" },
-                        { type: "pdf", src: "assets/miniatures/SCOBAT/RSE%20SCOBAT.pdf", title: "Affiche RSE", info: "Interne" },
-                        { type: "image", src: "assets/miniatures/SCOBAT/RECRUTEMENT_1.png", title: "Post Recrutement", info: "Interne" },
-                        { type: "image", src: "assets/miniatures/SCOBAT/BANNIERE_MAIL_FETES_SCOBAT_2027.gif", title: "Bannière mail fêtes", info: "Interne" }
-                    ]
-                }
-            },
-            {
-                id: 3, title: "Check-ID (Onfido)", category: "video", role: "Réalisateur",
-                client: "Projet BUT MMI", year: "2023",
-                thumb: "assets/miniatures/CHECKID.png",
-                desc: "Projet vidéo mettant en valeur la solution Onfido via une fausse application créée pour l'occasion.",
-                tools: [
-                    { key: 'premiere',     label: 'Premiere Pro' },
-                    { key: 'aftereffects', label: 'After Effects' },
-                    { key: 'figma',        label: 'Figma' }
-                ],
-                content: {
-                    "Campagne Vidéo": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=kFT2kh2IGgc", title: "Spot Publicitaire", info: "2min" }
-                    ]
-                }
-            },
-            {
-                id: 4, title: "La Photonique", category: "video", role: "Cadreur / Monteur",
-                client: "IUT Lannion", year: "2023",
-                thumb: "assets/miniatures/projet2.png",
-                desc: "Reportage documentaire sur les métiers de la photonique.",
-                tools: [{ key: 'premiere', label: 'Premiere Pro' }],
-                content: {
-                    "Le Film": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=SpJd5RpsWEM", title: "Reportage Complet", info: "14min" }
-                    ],
-                    "Captures": [
-                        { type: "image", src: "assets/miniatures/projet2.png", title: "Laboratoire", info: "Screen" }
-                    ]
-                }
-            },
-            {
-                id: 5, title: "Cas pratiques", category: "video", role: "Cadreur / Monteur",
-                client: "Recruteurs", year: "2025",
-                thumb: "assets/miniatures/minia videos.png",
-                desc: "Cas pratiques réalisés avec des contraintes de temps pour des entreprises.",
-                tools: [{ key: 'premiere', label: 'Premiere Pro' }],
-                content: {
-                    "The Kub": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=EPIlGQqUvoE", title: "Montage dynamique", info: "1min" }
-                    ],
-                    "SmartWorkout": [
-                        { type: "youtube", src: "https://www.youtube.com/shorts/3E_f0e-CEOU", title: "Short", info: "1min" }
-                    ]
-                }
-            },
-            {
-                id: 6, title: "Cesson Volley Club", category: "comm", role: "Graphiste",
-                client: "Projet Fictif", year: "2024",
-                thumb: "assets/miniatures/projet1.png",
-                desc: "Création d'identité visuelle et animation fictive pour le club de volley Cesson Saint-Brieuc.",
-                tools: [
-                    { key: 'photoshop',   label: 'Photoshop' },
-                    { key: 'illustrator', label: 'Illustrator' }
-                ],
-                content: {
-                    "Animation score Live": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=m9vN4qYa7os", title: "Animation Joueur", info: "" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=0THt2HMLxJQ", title: "Animation Score V1", info: "Variante 1" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=lUw95mtQo6w", title: "Animation Score V2", info: "Variante 2" },
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=Z_cIaU6El_g", title: "Animation Score V3", info: "Variante 3" }
-                    ],
-                    "Communiqué de presse": [
-                        { type: "image", src: "assets/miniatures/CESSON%20COMMUNIQUE1.jpg", title: "Communiqué 1", info: "A4" },
-                        { type: "image", src: "assets/miniatures/CESSON%20COMMUNIQUE2.jpg", title: "Communiqué 2", info: "A4" },
-                        { type: "image", src: "assets/miniatures/CESSON%20COMMUNIQUE3.jpg", title: "Communiqué 3", info: "A4" },
-                        { type: "image", src: "assets/miniatures/CESSON%20COMMUNIQUE4.jpg", title: "Communiqué 4", info: "A4" }
-                    ]
-                }
-            },
-            {
-                id: 7, title: "Motion Design", category: "graphisme", role: "Motion Designer",
-                client: "Personnel", year: "2024",
-                thumb: "assets/miniatures/projet4.png",
-                desc: "Explorations graphiques en motion design.",
-                tools: [{ key: 'aftereffects', label: 'After Effects' }],
-                content: {
-                    "Animations": [
-                        { type: "youtube", src: "https://www.youtube.com/shorts/Yuda_fgzcIU", title: "Coeur d'artichaut", info: "projet fictif" },
-                        { type: "youtube", src: "https://youtu.be/naUg7n7tD04", title: "Planete", info: "projet fictif" },
-                        { type: "youtube", src: "https://youtu.be/raOjz1KbwA8", title: "Vinyle", info: "projet fictif" },
-                        { type: "youtube", src: "https://youtu.be/6pcF03w9phU", title: "Feu", info: "projet fictif" },
-                        { type: "youtube", src: "https://youtu.be/cP2onN2tQZc", title: "Ocean", info: "projet fictif" },
-                        { type: "youtube", src: "https://youtu.be/jSC39rpFy8Y", title: "Motion Cryothérapie", info: "2m" },
-                        { type: "youtube", src: "https://youtu.be/Llvtifohmq4", title: "Boucle", info: "projet fictif" }
-                    ]
-                }
-            },
-            {
-                id: 8, title: "Animation 3D", category: "graphisme", role: "3D Artist",
-                client: "Personnel", year: "2023",
-                thumb: "assets/miniatures/MINIA%20BLENDER.png",
-                desc: "Animation réalisée sous Blender.",
-                tools: [{ key: 'blender', label: 'Blender' }],
-                content: {
-                    "Rendus 3D": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=su9Zpjx9ncY", title: "Animation Finale", info: "Render" }
-                    ]
-                }
-            },
-            {
-                id: 9, title: "Posters & Infos", category: "graphisme", role: "Graphiste",
-                client: "Personnel", year: "2023",
-                thumb: "assets/miniatures/projet3.jpg",
-                desc: "Série de créations graphiques — affiches et illustrations.",
-                tools: [
-                    { key: 'photoshop',   label: 'Photoshop' },
-                    { key: 'illustrator', label: 'Illustrator' }
-                ],
-                content: {
-                    "Affiches": [
-                        { type: "image", src: "assets/galerie/galerie1.png", title: "Poster 1", info: "Art" },
-                        { type: "image", src: "assets/galerie/galerie2.jpg", title: "Poster 2", info: "Art" },
-                        { type: "image", src: "assets/galerie/galerie3.jpg", title: "Poster 3", info: "Art" },
-                        { type: "image", src: "assets/galerie/galerie5.png", title: "Poster 4", info: "Art" },
-                        { type: "image", src: "assets/galerie/galerie6.png", title: "Poster 5", info: "Art" },
-                        { type: "image", src: "assets/galerie/galerie7.jpg", title: "Poster 6", info: "Art" },
-                        { type: "image", src: "assets/galerie/galerie8.png", title: "Poster 6", info: "Art" }
-                    ]
-                }
-            },
-            {
-                id: 10, title: "Photographie", category: "graphisme", role: "Photographe",
-                client: "Personnel", year: "2023",
-                thumb: "assets/miniatures/projet5.jpg",
-                desc: "Clichés personnels au Sony A6700.",
-                tools: [
-                    { key: 'lightroom',  label: 'Lightroom' },
-                    { key: 'photoshop',  label: 'Photoshop' }
-                ],
-                content: {
-                    "Galerie": [
-                        { type: "image", src: "assets/galerie/ECUREUIL.jpg", title: "Ecureuil", info: "Sony A6700" },
-                        { type: "image", src: "assets/galerie/OISEAU.jpg", title: "Mésange", info: "Sony A6700" },
-                        { type: "image", src: "assets/miniatures/photos/PHOTO_1.jpg", title: "Corbeau", info: "Sony A6700" },
-                        { type: "image", src: "assets/miniatures/photos/PHOTO_2.jpg", title: "Chantier Scobat", info: "Sony A6700" },
-                        { type: "image", src: "assets/miniatures/photos/PHOTO_5.jpg", title: "Chantier Scobat", info: "Sony A6700" },
-                        { type: "image", src: "assets/miniatures/photos/PHOTO_6.jpg", title: "Chantier Scobat", info: "Sony A6700" },
-                        { type: "image", src: "assets/miniatures/photos/PHOTO_8.jpg", title: "Chantier Scobat", info: "Sony A6700" },
-                        { type: "image", src: "assets/galerie/MOUETTE.jpg", title: "Mouette", info: "Sony A6700" }
-                        
-                    ]
-                }
-            },
-            {
-                id: 11, title: "Vidéo LinkedIn Alternance", category: "video", role: "Monteur",
-                client: "Personnel", year: "2025",
-                thumb: "assets/miniatures/alternance.png",
-                desc: "Vidéo réalisée sur After Effects pour ma recherche d'alternance.",
-                tools: [{ key: 'aftereffects', label: 'After Effects' }],
-                content: {
-                    "Le rendu": [
-                        { type: "youtube", src: "https://www.youtube.com/watch?v=bwmZr3AhyA0", title: "Vidéo recherche alternance", info: "LinkedIn" }
-                    ]
-                }
-            }
-        ];
+/* Données : tout vient de content/*.json, modifiables depuis l'admin */
+Promise.all([fetch('content/site.json').then(r=>r.json()),fetch('content/projets.json').then(r=>r.json())]).then(([site,data])=>{
+  $('#role').textContent=site.metier;$('#ville').textContent=site.ville;$('#bio').textContent=site.bio;$('#dispo').textContent=site.disponibilite;
+  $('#mail').textContent=site.email;$('#mail').href='mailto:'+site.email;$('#li').href=site.linkedin;$('#cv').href=encodeURI(site.cv);
+  $('#gear').innerHTML=site.materiel.map(g=>`<li>${esc(g.nom)}<span>${esc(g.detail)}</span></li>`).join('');
+  $('#soft').innerHTML=site.logiciels.map(s=>`<span>${esc(s)}</span>`).join('');
+  projets=data.projets;
+  const cats=['Tout',...new Set(projets.map(p=>p.categorie))];
+  $('#filters').innerHTML=cats.map(c=>`<button aria-pressed="${c==='Tout'}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#filters').onclick=e=>{const b=e.target.closest('button');if(!b)return;filtre=b.dataset.c;document.querySelectorAll('#filters button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()};
+  render();openFromHash();
+}).catch(()=>{$('#capT').textContent='Les projets n’ont pas pu être chargés.';$('#capM').textContent='Ouvre le site via un serveur (GitHub Pages ou « npx serve ») plutôt qu’en double-cliquant sur le fichier.'});
 
-        // ── GRID LOGIC ───────────────────────────────────────────────
-        const grid = document.getElementById('grid');
-        const modal = document.getElementById('modal');
-        const fileTree = document.getElementById('tab-files');
-        let allFiles = [], currentFileIndex = 0;
-        const categoryNames = { comm: "COMMUNICATION", video: "VIDÉO", graphisme: "GRAPHISME" };
+function render(){
+  view=projets.filter(p=>filtre==='Tout'||p.categorie===filtre);
+  $('#track').innerHTML=view.map((p,i)=>`<figure class="slide" data-i="${i}" style="margin:0"><img src="${esc(p.couverture)}" alt="${esc(p.titre)}" loading="lazy"><button aria-label="Ouvrir ${esc(p.titre)}" data-slug="${esc(p.slug)}"></button></figure>`).join('');
+  $('#index').innerHTML=view.map(p=>`<li><a href="#${esc(p.slug)}"><b>${esc(p.titre)}</b><span>${esc(p.role)}, ${esc(p.client)}</span><em>${esc(p.annee)}</em></a></li>`).join('');
+  cur=0;$('#track').scrollLeft=0;focusSlide(0,false);
+}
+function focusSlide(i,scroll=true){
+  if(!view.length)return;cur=(i+view.length)%view.length;
+  document.querySelectorAll('.slide').forEach((s,k)=>s.classList.toggle('on',k===cur));
+  const p=view[cur];$('#capT').textContent=p.titre;$('#capM').textContent=`${p.categorie}, ${p.role} pour ${p.client}, ${p.annee}`;
+  $('#count').textContent=`${p2(cur+1)} / ${p2(view.length)}`;
+  if(scroll){const s=document.querySelectorAll('.slide')[cur],tr=$('#track');tr.scrollTo({left:s.offsetLeft-(tr.clientWidth-s.clientWidth)/2,behavior:reduce?'auto':'smooth'})}
+}
+let st;$('#track').addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{const tr=$('#track'),c=tr.scrollLeft+tr.clientWidth/2;let best=0,d=1e9;document.querySelectorAll('.slide').forEach((s,k)=>{const dd=Math.abs(s.offsetLeft+s.clientWidth/2-c);if(dd<d){d=dd;best=k}});if(best!==cur)focusSlide(best,false)},60)});
+$('#prev').onclick=()=>focusSlide(cur-1);$('#next').onclick=()=>focusSlide(cur+1);
+$('#track').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();focusSlide(cur+1)}if(e.key==='ArrowLeft'){e.preventDefault();focusSlide(cur-1)}if(e.key==='Enter'&&view[cur]){location.hash=view[cur].slug}});
+$('#track').addEventListener('click',e=>{const b=e.target.closest('button[data-slug]');if(!b)return;const i=+b.parentElement.dataset.i;if(i!==cur)focusSlide(i);else location.hash=b.dataset.slug});
+/* glisser au clic sur desktop */
+{let down=false,sx=0,sl=0,moved=0;const tr=$('#track');tr.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;down=true;moved=0;sx=e.clientX;sl=tr.scrollLeft;tr.style.scrollSnapType='none'});addEventListener('pointermove',e=>{if(!down)return;moved=Math.abs(e.clientX-sx);tr.scrollLeft=sl-(e.clientX-sx)});addEventListener('pointerup',()=>{if(!down)return;down=false;tr.style.scrollSnapType='';if(moved>6){tr.addEventListener('click',ev=>ev.stopPropagation(),{capture:true,once:true})}})}
 
-        const getYoutubeID = (url) => {
-            const m = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=|shorts\/)|youtu\.be\/)([^"&?\/\s]{11})/);
-            return m ? m[1] : null;
-        };
+/* Fiche projet : chaque projet a son adresse (#slug) */
+function ytId(u){const m=String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:''}
+function mediaHTML(m){
+  if(m.type==='youtube'){const id=ytId(m.src);return `<button class="media" data-yt="${esc(id)}"><img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.outerHTML='<span class=ph>▶</span>'"><span class="play">▶</span><span class="t">${esc(m.titre)}<small>${esc(m.info)}</small></span></button>`}
+  if(m.type==='image')return `<button class="media" data-img="${esc(m.src)}"><img src="${esc(m.src)}" alt="${esc(m.titre)}" loading="lazy"><span class="t">${esc(m.titre)}<small>${esc(m.info)}</small></span></button>`;
+  if(m.type==='video')return `<div class="media"><video src="${esc(m.src)}" controls preload="metadata" style="width:100%;display:block"></video><span class="t">${esc(m.titre)}<small>${esc(m.info)}</small></span></div>`;
+  return `<a class="media" href="${esc(encodeURI(m.src))}" target="_blank" rel="noopener"><span class="ph">PDF</span><span class="t">${esc(m.titre)}<small>${esc(m.info||'Ouvrir le document')}</small></span></a>`;
+}
+function openProject(p){
+  const groups={};(p.medias||[]).forEach(m=>(groups[m.groupe||'Médias']??=[]).push(m));
+  $('#sTc').textContent=`${p.categorie} · ${p.annee}`;
+  $('#sBody').innerHTML=`<img class="cover" src="${esc(p.couverture)}" alt=""><div class="wrap"><h2 id="sT">${esc(p.titre)}</h2><p class="lead">${esc(p.resume)}</p>
+  <dl class="meta"><div><dt>Rôle</dt><dd>${esc(p.role)}</dd></div><div><dt>Client</dt><dd>${esc(p.client)}</dd></div><div><dt>Année</dt><dd>${esc(p.annee)}</dd></div><div><dt>Outils</dt><dd>${(p.outils||[]).map(esc).join(', ')}</dd></div></dl>
+  ${Object.entries(groups).map(([g,ms])=>`<section class="group"><h3>${esc(g)}</h3><div class="grid">${ms.map(mediaHTML).join('')}</div></section>`).join('')}
+  <p style="margin:60px 0 80px"><button class="btn" id="nextP">Projet suivant : ${esc(nextOf(p).titre)}</button></p></div>`;
+  document.title=`${p.titre} — Dylan Boulaire`;
+  $('#sheet').classList.add('open');$('#sheet').scrollTop=0;document.body.style.overflow='hidden';$('#close').focus({preventScroll:true});
+  $('#nextP').onclick=()=>location.hash=nextOf(p).slug;
+}
+const nextOf=p=>projets[(projets.indexOf(p)+1)%projets.length];
+function closeProject(){$('#sheet').classList.remove('open');document.body.style.overflow='';document.title='Dylan Boulaire — Monteur vidéo, motion designer et graphiste à Lannion'}
+function openFromHash(){const p=projets.find(p=>p.slug===location.hash.slice(1));p?openProject(p):closeProject()}
+addEventListener('hashchange',openFromHash);
+$('#close').onclick=()=>{history.pushState('',document.title,location.pathname);closeProject()};
+$('#sBody').addEventListener('click',e=>{
+  const y=e.target.closest('[data-yt]');if(y){y.outerHTML=`<div class="media"><iframe src="https://www.youtube-nocookie.com/embed/${esc(y.dataset.yt)}?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen title="Vidéo"></iframe><a class="t" href="https://youtu.be/${esc(y.dataset.yt)}" target="_blank" rel="noopener">Ouvrir sur YouTube</a></div>`;return}
+  const im=e.target.closest('[data-img]');if(im){$('#lbImg').src=im.dataset.img;$('#lb').classList.add('open')}
+});
+$('#lbX').onclick=$('#lb').onclick=e=>{if(e.target.id!=='lbImg')$('#lb').classList.remove('open')};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#lb').classList.contains('open'))$('#lb').classList.remove('open');else if(court.on)endRally('');else if($('#sheet').classList.contains('open'))$('#close').click()}});
 
-        function renderGrid(filter) {
-            grid.innerHTML = '';
-            projects.filter(p => filter === 'all' || p.category === filter).forEach((p, i) => {
-                const card = document.createElement('div');
-                card.className = 'project-card';
-                card.innerHTML = `
-                    <img src="${p.thumb}" alt="${p.title}" loading="lazy">
-                    <div class="card-overlay">
-                        <span class="card-cat">${categoryNames[p.category] || p.category.toUpperCase()}</span>
-                        <div class="card-title">${p.title}</div>
-                    </div>`;
-                card.onclick = () => openModal(p);
-                grid.appendChild(card);
-            });
-            setTimeout(() => {
-                document.querySelectorAll('.project-card').forEach((card, i) => {
-                    setTimeout(() => card.classList.add('card-revealed'), i * 60);
-                });
-            }, 50);
-        }
-
-        function openModal(p) {
-            document.getElementById('m-cat').innerText = categoryNames[p.category] || p.category;
-            document.getElementById('m-title').innerText = p.title;
-            document.getElementById('m-role').innerText = p.role;
-            document.getElementById('m-client').innerText = p.client;
-            document.getElementById('m-year').innerText = p.year;
-            document.getElementById('m-desc').innerText = p.desc;
-
-            const tCont = document.getElementById('m-tools');
-            tCont.innerHTML = (p.tools || []).map(t => swIcon(t.key, t.label)).join('');
-
-            allFiles = [];
-            Object.keys(p.content).forEach(folder => {
-                p.content[folder].forEach((file, index) => allFiles.push({ ...file, folder, originalIndex: index }));
-            });
-            renderFileExplorer(p.content);
-            currentFileIndex = 0;
-            if (allFiles.length > 0) loadMediaFromIndex(0);
-            modal.classList.add('open');
-            document.body.style.overflow = 'hidden';
-
-            // On mobile, default to files tab since it's most useful
-            if (window.innerWidth <= 1024) {
-                document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.modal-tab-panel').forEach(p => p.classList.remove('active'));
-                document.querySelector('.modal-tab[onclick*="files"]').classList.add('active');
-                document.getElementById('tab-files').classList.add('active');
-            } else {
-                // Desktop: show info tab by default
-                document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.modal-tab-panel').forEach(p => p.classList.remove('active'));
-                document.querySelector('.modal-tab[onclick*="info"]').classList.add('active');
-                document.getElementById('tab-info').classList.add('active');
-            }
-        }
-
-        function renderFileExplorer(content) {
-            fileTree.innerHTML = '<div class="explorer-title">Contenu du Projet</div>';
-            Object.keys(content).forEach((folderName, index) => {
-                const files = content[folderName];
-                const isOpen = index === 0 ? 'open' : '';
-                const fileHTML = files.map((f, i) => `
-                    <div class="file-item" id="file-${folderName.replace(/[\s&]/g,'-')}-${i}" onclick="handleTreeClick('${folderName}', ${i})">
-                        <i class="fas ${getFileIcon(f.type)} file-icon"></i>
-                        <div class="file-meta">
-                            <span class="file-name">${f.title}</span>
-                            <span class="file-desc">${f.info || ''}</span>
-                        </div>
-                    </div>`).join('');
-                fileTree.innerHTML += `
-                    <div class="folder-group ${isOpen}">
-                        <div class="folder-header" onclick="toggleFolder(this)">
-                            <div><i class="fas fa-folder"></i> ${folderName}</div>
-                            <i class="fas fa-chevron-down folder-arrow"></i>
-                        </div>
-                        <div class="folder-content">${fileHTML}</div>
-                    </div>`;
-            });
-        }
-
-        function handleTreeClick(folder, index) {
-            const flatIndex = allFiles.findIndex(f => f.folder === folder && f.originalIndex === index);
-            if (flatIndex !== -1) {
-                currentFileIndex = flatIndex;
-                loadMediaFromIndex(currentFileIndex);
-                // On mobile, switch to viewer after selecting a file
-                if (window.innerWidth <= 1024) {
-                    // Small delay so user sees the selection before switching
-                    setTimeout(() => {
-                        // No auto-switch needed since viewer is always visible above tabs
-                    }, 100);
-                }
-            }
-        }
-
-        function moveSlide(dir) {
-            currentFileIndex = (currentFileIndex + dir + allFiles.length) % allFiles.length;
-            loadMediaFromIndex(currentFileIndex);
-        }
-
-        function loadMedia(file) {
-            const v = document.getElementById('main-viewer');
-            v.innerHTML = '';
-            if (file.type === 'video') {
-                v.innerHTML = `<video src="${file.src}" controls autoplay></video>`;
-            } else if (file.type === 'youtube') {
-                const id = getYoutubeID(file.src);
-                v.innerHTML = id
-                    ? `<iframe src="https://www.youtube.com/embed/${id}?autoplay=1&rel=0" allowfullscreen></iframe>`
-                    : `<div style="color:white;text-align:center;">Lien invalide</div>`;
-            } else if (file.type === 'pdf') {
-                v.innerHTML = `<iframe src="${file.src}" style="width:100%;height:100%;border:none;background:white;"></iframe>`;
-            } else {
-                v.innerHTML = `<img src="${file.src}" style="max-width:100%;max-height:100%;object-fit:contain;">`;
-            }
-        }
-
-        function loadMediaFromIndex(index) {
-            if (index < 0 || index >= allFiles.length) return;
-            const file = allFiles[index];
-            loadMedia(file);
-            document.querySelectorAll('.file-item').forEach(i => i.classList.remove('active'));
-            const key = `file-${file.folder.replace(/[\s&]/g,'-')}-${file.originalIndex}`;
-            const activeItem = document.getElementById(key);
-            if (activeItem) {
-                activeItem.classList.add('active');
-                const fc = activeItem.closest('.folder-content');
-                if (fc && !fc.parentElement.classList.contains('open')) fc.parentElement.classList.add('open');
-                activeItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
-        }
-
-        function getFileIcon(type) {
-            if (type === 'video' || type === 'youtube') return 'fa-play-circle';
-            if (type === 'image') return 'fa-image';
-            return 'fa-file';
-        }
-        function toggleFolder(header) { header.parentElement.classList.toggle('open'); }
-        function toggleAccordion(btn) {
-            const content = btn.nextElementSibling;
-            btn.classList.toggle('active');
-            content.style.maxHeight = content.style.maxHeight ? null : content.scrollHeight + 'px';
-        }
-        function closeModal() {
-            modal.classList.remove('open');
-            document.body.style.overflow = 'auto';
-            document.getElementById('main-viewer').innerHTML = '';
-        }
-        function filterProjects(cat) {
-            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-            event.target.classList.add('active');
-            renderGrid(cat);
-        }
-        function scrollToSection(id) {
-            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
-        }
-
-        renderGrid('all');
-    </script>
+/* Easter egg tennis : 3 clics sur le triangle du logo, ou taper « ace » */
+const cv=$('#court'),cx=cv.getContext('2d'),court={on:false};
+const SC=['0','15','30','40'];let ball,pts,last={x:0,y:0,t:0},vel={x:0,y:0},taps=0,tapT=0,typed='';
+$('#spot').onclick=()=>{const n=performance.now();taps=n-tapT<900?taps+1:1;tapT=n;$('#lens').animate([{scale:1},{scale:.96},{scale:1}],{duration:220});if(taps>=3){taps=0;startRally()}};
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;typed=(typed+e.key.toLowerCase()).slice(-3);if(typed==='ace')startRally()});
+addEventListener('pointermove',e=>{const n=performance.now(),dt=Math.max(n-last.t,8);vel={x:(e.clientX-last.x)/dt*16,y:(e.clientY-last.y)/dt*16};last={x:e.clientX,y:e.clientY,t:n}});
+addEventListener('pointerdown',e=>{if(court.on&&Math.hypot(e.clientX-ball.x,e.clientY-ball.y)<60)hit(0,-14-Math.random()*4)});
+function startRally(){if(court.on)return;court.on=true;pts=0;cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  const r=$('#spot').getBoundingClientRect();ball={x:r.left+r.width/2,y:r.top,vx:(Math.random()-.5)*6,vy:-12,r:16,spin:0};
+  cv.classList.add('on');document.body.classList.add('racket');cursor.style.width='44px';cursor.style.height='30px';showScore('Service. Renvoie la balle avec la souris (Échap pour quitter)');rally()}
+function showScore(s){$('#score').textContent=s;$('#score').classList.add('on')}
+function hit(vx,vy){ball.vx=vx+(Math.random()-.5)*4;ball.vy=Math.min(vy,-11);ball.spin=vx*.05;pts++;
+  if(pts>=4){showScore('Jeu, set et match. Merci pour l’échange !');setTimeout(()=>endRally(),2200)}else showScore(`${SC[pts]} – 0`)}
+function endRally(){court.on=false;cv.classList.remove('on');document.body.classList.remove('racket');cursor.style.width='';cursor.style.height='';setTimeout(()=>$('#score').classList.remove('on'),1200)}
+function rally(){if(!court.on)return;const W=innerWidth,H=innerHeight;
+  ball.vy+=.38;ball.x+=ball.vx;ball.y+=ball.vy;ball.spin*=.99;
+  if(ball.x<ball.r||ball.x>W-ball.r){ball.vx*=-.9;ball.x=Math.max(ball.r,Math.min(W-ball.r,ball.x))}
+  if(ball.y<ball.r){ball.vy=Math.abs(ball.vy)*.8}
+  const d=Math.hypot(mx-ball.x,my-ball.y);
+  if(d<ball.r+22&&ball.vy>-2&&pts<4)hit(vel.x*.6,Math.min(vel.y*.6,-12));
+  if(ball.y>H+40){showScore('Faute ! La balle est sortie.');setTimeout(endRally,900);return}
+  cx.clearRect(0,0,W,H);
+  cx.beginPath();cx.ellipse(ball.x,H-8,ball.r*(1-Math.min(1,(H-ball.y)/H)*.6),4,0,0,7);cx.fillStyle='rgba(0,0,0,.12)';cx.fill();
+  cx.save();cx.translate(ball.x,ball.y);cx.rotate((ball.a=(ball.a||0)+ball.vx*.03));
+  cx.beginPath();cx.arc(0,0,ball.r,0,7);cx.fillStyle='#d9ec3f';cx.fill();
+  cx.lineWidth=2;cx.strokeStyle='#fff';cx.beginPath();cx.arc(-ball.r*1.1,0,ball.r*.8,-.9,.9);cx.stroke();cx.beginPath();cx.arc(ball.r*1.1,0,ball.r*.8,Math.PI-.9,Math.PI+.9);cx.stroke();cx.restore();
+  requestAnimationFrame(rally)}
+console.log('%c Psst. Tape « ace » sur le site.','font:16px Gopher,sans-serif');
+}
+</script>
 </body>
 </html>
