@@ -63,4 +63,11 @@ content:
         fields:
           - { name: nom, label: Nom, type: string }
           - { name: detail, label: Détail, type: string }
+      - name: parcours
+        label: Parcours
+        type: object
+        list: true
+        fields:
+          - { name: nom, label: "Étape (ex. BUT MMI)", type: string }
+          - { name: detail, label: "Détail (ex. IUT de Lannion)", type: string }
       - { name: logiciels, label: Logiciels, type: string, list: true }

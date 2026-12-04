@@ -10,10 +10,46 @@
   "cv": "media/docs/cv-dylan-boulaire.pdf",
   "reel": "media/reel.mp4",
   "materiel": [
-    { "nom": "Sony A6700", "detail": "Boîtier APS-C, 4K 120 i/s" },
-    { "nom": "Sony 70-350 mm f/4.5-6.3", "detail": "Animalier et sport" },
-    { "nom": "Sigma 30 mm f/1.4", "detail": "Portrait et basse lumière" },
-    { "nom": "Black Mist 1/4 et 1/8", "detail": "Diffusion douce, rendu cinéma" }
+    {
+      "nom": "Sony A6700",
+      "detail": "Boîtier APS-C, 4K 120 i/s"
+    },
+    {
+      "nom": "Sony 70-350 mm f/4.5-6.3",
+      "detail": "Animalier et sport"
+    },
+    {
+      "nom": "Sigma 30 mm f/1.4",
+      "detail": "Portrait et basse lumière"
+    },
+    {
+      "nom": "Black Mist 1/4 et 1/8",
+      "detail": "Diffusion douce, rendu cinéma"
+    }
   ],
-  "logiciels": ["Premiere Pro", "After Effects", "DaVinci Resolve", "Photoshop", "Illustrator", "InDesign", "Lightroom", "Blender", "Figma"]
+  "parcours": [
+    {
+      "nom": "BUT MMI",
+      "detail": "IUT de Lannion"
+    },
+    {
+      "nom": "Stage Kernae",
+      "detail": "Communication, 2023"
+    },
+    {
+      "nom": "Stage Scobat",
+      "detail": "Communication, 2024"
+    }
+  ],
+  "logiciels": [
+    "Premiere Pro",
+    "After Effects",
+    "DaVinci Resolve",
+    "Photoshop",
+    "Illustrator",
+    "InDesign",
+    "Lightroom",
+    "Blender",
+    "Figma"
+  ]
 }
