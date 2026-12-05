@@ -16,12 +16,13 @@ Chaque projet devient automatiquement une cassette VHS dans l'arc, avec la coule
 - `assets/logo/` : logo vectorisé (logo.svg) + ses deux formes (dome.png, tri.png)
 - `css/site.css` : tout le style ; couleurs des ambiances en haut du fichier
 - `js/main.js` : défilement doux, interface, cassettes, profil, fiches projet, curseur, easter egg
-- `js/stage.js` : la scène 3D (logo en particules, court de tennis, galerie en globe)
+- `js/stage.js` : la scène 3D (logo en particules, enchaînement des décors, galerie en globe)
+- `js/scenes/` : les trois décors (lac.js, chambre.js, court.js)
 - `js/fluid.js` : traînée de fumée lumineuse de la souris
 - `js/vendor/lenis.mjs` : bibliothèque de défilement doux (Lenis, licence MIT)
 
 ## Déroulé de la page
-Accueil (logo en particules) → Court (la caméra tourne autour du logo posé sur un court de tennis) → Projets (cassettes) → Profil (la bio s'écarte autour du portrait) → Galerie (toutes les images des projets en globe autour du logo) → Contact.
+Accueil (logo en particules) → Projets (cassettes) → Univers : trois décors 3D comme trois chaînes de télé (le lac, ma chambre avec le chat, le court de tennis) → Profil (cassette du portrait + bio) → Galerie (toutes les images en globe autour du logo) → Contact.
 La galerie se remplit toute seule avec la couverture et les images de chaque projet.
 
 ## Interactions

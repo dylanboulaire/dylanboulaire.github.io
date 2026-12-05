@@ -1,94 +1,108 @@
-/* La scène 3D du site, dans une seule toile fixe derrière le contenu :
-   - le logo en milliers de particules (calculées sur la carte graphique, donc fluides) ;
-   - un court de tennis qui se dessine sous le logo, la caméra change de point de vue en défilant ;
-   - la galerie en globe : toutes les images des projets tournent autour du logo.
-   La caméra suit le défilement de la page. Sans WebGL, le logo 2D et la grille d'images (HTML) restent affichés. */
+/* La scène 3D du site, dans une seule toile fixe derrière le contenu.
+   Le logo en particules (en volume, calculé sur la carte graphique) sert de guide :
+   accueil → (projets) → trois décors, comme trois chaînes de télé : le lac, ma chambre, le court
+   → (profil) → la galerie en globe autour du logo.
+   La caméra suit le défilement. Sans WebGL, le logo 2D et la grille d'images (HTML) restent affichés. */
 import * as THREE from 'three';
+import { buildCourt } from './scenes/court.js';
+import { buildLac, WATER } from './scenes/lac.js';
+import { buildChambre } from './scenes/chambre.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('stage');
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const small = matchMedia('(max-width:760px)').matches || matchMedia('(pointer:coarse)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ease = t => t * t * t * (t * (t * 6 - 15) + 10); // smootherstep
-const $ = s => document.querySelector(s);
-
-/* Dimensions du monde (1 m = 60 unités) */
-const GROUND = -300, COURT_W = 329, SINGLES = 247, COURT_L = 713, SERVICE = 384, NET_W = 384, NET_H = 55;
+const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const LAKE = V(-9000, 0, 0), ROOM = V(9000, 0, 0);
+const TRAIL = 10;
 
 async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !small, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(35, 1, 10, 9000);
-  const night = { v: root.dataset.mode === 'nuit' ? 1 : 0, target: root.dataset.mode === 'nuit' ? 1 : 0 };
-  document.addEventListener('ambiance', e => { night.target = e.detail === 'nuit' ? 1 : 0; });
+  const camera = new THREE.PerspectiveCamera(35, 1, 10, 14000);
+  const isNight = () => root.dataset.mode === 'nuit' ? 1 : 0;
+  const night = { value: isNight() };
+  let nightTarget = night.value;
+  document.addEventListener('ambiance', e => { nightTarget = e.detail === 'nuit' ? 1 : 0; });
 
-  /* ---------- Logo en particules ---------- */
+  /* ---------- Logo en particules, avec de l'épaisseur ---------- */
   const img = new Image();
   img.src = 'assets/logo/logo.svg';
   await img.decode();
-  const SW = 314, SH = 379, step = small ? 3 : 2;
+  const SW = 314, SH = 379, step = small ? 3 : 2, DEPTH = 70;
   const c2 = document.createElement('canvas'); c2.width = SW; c2.height = SH;
   const g2 = c2.getContext('2d'); g2.drawImage(img, 0, 0, SW, SH);
   const px = g2.getImageData(0, 0, SW, SH).data;
+  const alphaAt = (x, y) => (x < 0 || y < 0 || x >= SW || y >= SH) ? 0 : px[(y * SW + x) * 4 + 3];
   const home = [], uvs = [], seeds = [];
   for (let y = 0; y < SH; y += step) for (let x = 0; x < SW; x += step) {
-    if (px[(y * SW + x) * 4 + 3] < 120) continue;
-    const jx = x + (Math.random() - 0.5) * step, jy = y + (Math.random() - 0.5) * step;
-    home.push(jx - SW / 2, SH / 2 - jy, (Math.random() - 0.5) * 26);
-    uvs.push(jx / SW, 1 - jy / SH); seeds.push(Math.random());
+    if (alphaAt(x, y) < 120) continue;
+    const edge = alphaAt(x - 4, y) < 120 || alphaAt(x + 4, y) < 120 || alphaAt(x, y - 4) < 120 || alphaAt(x, y + 4) < 120;
+    const layers = edge ? 5 : 2; // bords plus denses : on lit la tranche quand le logo tourne
+    for (let k = 0; k < layers; k++) {
+      const jx = x + (Math.random() - 0.5) * step, jy = y + (Math.random() - 0.5) * step;
+      const z = edge ? (k / (layers - 1) - 0.5) * DEPTH : (k ? 0.5 : -0.5) * DEPTH * (0.9 + Math.random() * 0.1);
+      home.push(jx - SW / 2, SH / 2 - jy, z + (Math.random() - 0.5) * 4);
+      uvs.push(jx / SW, 1 - jy / SH); seeds.push(Math.random());
+    }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(home, 3));
   geo.setAttribute('aUv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
+  const trail = Array.from({ length: TRAIL }, () => V(1e5, 1e5, 0));
   const pU = {
-    uTime: { value: 0 }, uAssemble: { value: reduce ? 1 : 0 }, uScatter: { value: 0 }, uSize: { value: step * 1.3 }, uPxH: { value: 500 },
-    uMouse: { value: new THREE.Vector2(1e5, 1e5) }, uMouseStr: { value: 0 }, uVel: { value: new THREE.Vector2() },
-    uBurst: { value: new THREE.Vector2() }, uBurstT: { value: 99 }, uNight: night.u = { value: night.v }, uAlpha: { value: 1 }
+    uTime: { value: 0 }, uAssemble: { value: reduce ? 1 : 0 }, uScatter: { value: 0 }, uSize: { value: step * 1.15 }, uPxH: { value: 500 },
+    uTrail: { value: trail }, uBurst: { value: new THREE.Vector2() }, uBurstT: { value: 99 }, uNight: night, uAlpha: { value: 1 }
   };
-  const pMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: pU,
-    vertexShader: `
+  const vertexShader = `
       attribute vec2 aUv; attribute float aSeed;
-      uniform float uTime, uAssemble, uScatter, uSize, uPxH, uMouseStr, uBurstT;
-      uniform vec2 uMouse, uVel, uBurst;
-      varying vec2 vUv; varying float vSeed, vA;
+      uniform float uTime, uAssemble, uScatter, uSize, uPxH, uBurstT;
+      uniform vec2 uBurst; uniform vec3 uTrail[${TRAIL}];
+      varying vec2 vUv; varying float vSeed, vA, vZ;
       void main(){
         vec3 p = position;
-        /* arrivée : les points convergent depuis le vide */
         vec3 rnd = (vec3(fract(aSeed*91.7), fract(aSeed*53.3), fract(aSeed*17.1)) - .5) * vec3(1400., 1400., 1000.);
         float as = clamp(uAssemble*1.6 - aSeed*.6, 0., 1.);
         p += rnd * (1. - as*as*(3.-2.*as));
-        /* respiration */
         p.x += sin(uTime*.8 + aSeed*30. + position.y*.03)*1.1;
         p.y += cos(uTime*.7 + aSeed*20. + position.x*.03)*1.1;
-        /* la souris écarte les points */
-        vec2 d = p.xy - uMouse; float dl = length(d);
-        float f = pow(max(0., 1. - dl/70.), 2.) * uMouseStr;
-        p.xy += d/max(dl, .001) * f * 34. + uVel * f * .5;
-        p.z += (aSeed - .5) * f * 90.;
-        /* clic : explosion puis retour */
+        /* traînée de la souris : les points sont poussés, enroulés et soulevés le long du chemin, bord irrégulier */
+        float n = .65 + .7*fract(aSeed*13.7 + sin(position.x*.05 + position.y*.07)*.5);
+        vec3 disp = vec3(0.);
+        for (int i = 0; i < ${TRAIL}; i++) {
+          vec3 tr = uTrail[i];
+          if (tr.z < .01) continue;
+          vec2 d = p.xy - tr.xy; float dl = length(d);
+          float rad = (36. + 46.*tr.z) * n;
+          float f = pow(max(0., 1. - dl/rad), 2.) * tr.z;
+          vec2 dir = d / max(dl, .001);
+          disp.xy += dir * f * 22. + vec2(-dir.y, dir.x) * f * 16.;
+          disp.z += (aSeed - .5) * f * 150. + f * 30.;
+        }
+        p += disp;
         float bt = uBurstT / .2, amp = bt * exp(1. - bt);
         vec2 bd = p.xy - uBurst; float bl = length(bd);
         float bf = max(0., 1. - bl/330.) * amp;
         p.xy += bd/max(bl, .001) * bf * (60. + aSeed*190.);
         p.z += (aSeed - .5) * bf * 340.;
-        /* défilement : le logo se disperse */
         vec3 dir = normalize(vec3(position.xy*.006 + vec2(aSeed-.5, fract(aSeed*7.)-.5), aSeed-.3));
         p += dir * uScatter * (80. + aSeed*420.);
         p.y += uScatter*uScatter*160.*aSeed;
         vec4 mv = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
         float tw = .82 + .18*sin(uTime*3. + aSeed*60.);
-        gl_PointSize = min(uSize * uPxH / -mv.z * tw * (.7 + aSeed*.6), 28.);
-        vUv = aUv; vSeed = aSeed; vA = (1. - uScatter*.85) * (.25 + .75*as);
-      }`,
-    fragmentShader: `
+        gl_PointSize = min(uSize * uPxH / -mv.z * tw * (.7 + aSeed*.6), 26.);
+        vUv = aUv; vSeed = aSeed; vZ = position.z / ${DEPTH}.;
+        vA = (1. - uScatter*.85) * (.25 + .75*as);
+      }`;
+  const fragmentShader = `
       uniform float uNight, uTime, uAlpha;
-      varying vec2 vUv; varying float vSeed, vA;
+      varying vec2 vUv; varying float vSeed, vA, vZ;
       void main(){
         float d = length(gl_PointCoord - .5);
         if (d > .5) discard;
@@ -97,115 +111,35 @@ async function start() {
         float g = vUv.y + .12*sin(uTime*.5 + vUv.x*5.);
         vec3 aube = mix(navy, lav, smoothstep(.05, .95, g));
         aube = mix(aube, teal, smoothstep(.55, 1., vUv.x - vUv.y*.4) * .55);
+        aube *= .78 + .3*(vZ + .5);   /* l'avant plus clair que l'arrière : on sent le volume */
         aube = mix(aube, gold, step(.9, vSeed));
         float sweep = smoothstep(.07, 0., abs(vUv.x*.6 + vUv.y*.4 - mod(uTime*.12, 1.6) + .2));
         aube += sweep * .45;
         aube = mix(aube, vec3(1.), step(.965, vSeed)*.85);
-        vec3 nuit = vec3(mix(.5, 1., vSeed)) + sweep*.3;
+        vec3 nuit = vec3(mix(.45, 1., vSeed) * (.75 + .3*(vZ + .5))) + sweep*.3;
         gl_FragColor = vec4(mix(aube, nuit, uNight), a * vA * uAlpha);
-      }`
-  });
+      }`;
+  const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pU, vertexShader, fragmentShader });
   const logo = new THREE.Points(geo, pMat);
-  logo.frustumCulled = false;
+  logo.frustumCulled = false; logo.renderOrder = 10;
   logo.scale.setScalar(0.5);
   const logoPivot = new THREE.Group();
   logoPivot.rotation.order = 'YXZ';
   logoPivot.add(logo);
   scene.add(logoPivot);
+  // Reflet du logo dans le lac
+  const rMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...pU, uAlpha: { value: 0 } }, vertexShader, fragmentShader });
+  const mirror = new THREE.Group(); mirror.rotation.order = 'YXZ';
+  const reflLogo = new THREE.Points(geo, rMat); reflLogo.frustumCulled = false; reflLogo.renderOrder = 3; reflLogo.scale.set(0.5, 0.5, 0.5);
+  mirror.add(reflLogo); scene.add(mirror);
 
-  /* ---------- Court de tennis ---------- */
-  const court = new THREE.Group();
-  court.position.y = GROUND;
-  scene.add(court);
-  const cU = { uDraw: { value: 0 }, uNight: night.u, uAlpha: { value: 1 } };
-
-  // Sol : surface du court, quadrillage de plateau qui s'estompe
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3400), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: cU,
-    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `
-      uniform float uDraw, uNight, uAlpha; varying vec2 vP;
-      void main(){
-        float inC = step(abs(vP.x), ${COURT_W}.) * step(abs(vP.y), ${COURT_L}.);
-        float r = length(vP / vec2(1300., 1500.));
-        vec2 gr = abs(fract(vP/120. + .5) - .5) * 120.;
-        float grid = (1. - smoothstep(0., 2.2, min(gr.x, gr.y))) * smoothstep(1., .25, r) * (1. - inC);
-        vec3 fillA = vec3(.42,.5,.86), fillN = vec3(1.);
-        vec3 col = mix(mix(vec3(.62,.58,.92), fillA, inC), fillN, uNight);
-        float a = inC * mix(.3, .05, uNight) + grid * mix(.35, .14, uNight) + (1.-inC) * smoothstep(1., .2, r) * mix(.12, 0., uNight);
-        float reveal = smoothstep(r*1.4 - .2, r*1.4 + .2, uDraw*1.6);
-        gl_FragColor = vec4(mix(col, vec3(1.), grid*(1.-uNight)*.6), a * reveal * uAlpha);
-      }`
-  }));
-  ground.rotation.x = -Math.PI / 2;
-  court.add(ground);
-
-  // Lignes : chaque ligne se trace en suivant son sens
-  const segs = [
-    [-COURT_W, -COURT_L, COURT_W, -COURT_L, 0], [-COURT_W, COURT_L, COURT_W, COURT_L, 0],
-    [-COURT_W, -COURT_L, -COURT_W, COURT_L, .1], [COURT_W, COURT_L, COURT_W, -COURT_L, .1],
-    [-SINGLES, -COURT_L, -SINGLES, COURT_L, .25], [SINGLES, COURT_L, SINGLES, -COURT_L, .25],
-    [-SINGLES, -SERVICE, SINGLES, -SERVICE, .4], [SINGLES, SERVICE, -SINGLES, SERVICE, .4],
-    [0, -SERVICE, 0, SERVICE, .5], [0, -COURT_L, 0, -COURT_L + 20, .55], [0, COURT_L, 0, COURT_L - 20, .55]
-  ];
-  const lp = [], lt = [], ld = [], li = [];
-  const LW = 3;
-  segs.forEach(([x1, z1, x2, z2, del], k) => {
-    const len = Math.hypot(x2 - x1, z2 - z1), dx = (x2 - x1) / len, dz = (z2 - z1) / len, nx = -dz * LW, nz = dx * LW;
-    const ax = x1 - dx * LW, az = z1 - dz * LW, bx = x2 + dx * LW, bz = z2 + dz * LW;
-    lp.push(ax + nx, 1, az + nz, ax - nx, 1, az - nz, bx + nx, 1, bz + nz, bx - nx, 1, bz - nz);
-    lt.push(0, 0, 1, 1); ld.push(del, del, del, del);
-    const o = k * 4; li.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
-  });
-  const lGeo = new THREE.BufferGeometry();
-  lGeo.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
-  lGeo.setAttribute('aT', new THREE.Float32BufferAttribute(lt, 1));
-  lGeo.setAttribute('aD', new THREE.Float32BufferAttribute(ld, 1));
-  lGeo.setIndex(li);
-  const lines = new THREE.Mesh(lGeo, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: cU,
-    vertexShader: 'attribute float aT, aD; varying float vT, vD; void main(){ vT = aT; vD = aD; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `
-      uniform float uDraw, uNight, uAlpha; varying float vT, vD;
-      void main(){
-        float k = clamp(uDraw*1.6 - vD, 0., 1.);
-        if (vT > k) discard;
-        gl_FragColor = vec4(mix(vec3(1.), vec3(.93), uNight), mix(.95, .75, uNight) * uAlpha);
-      }`
-  }));
-  court.add(lines);
-
-  // Filet : maillage, bande blanche et poteaux
-  const net = new THREE.Mesh(new THREE.PlaneGeometry(NET_W * 2, NET_H), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: cU,
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `
-      uniform float uDraw, uNight, uAlpha; varying vec2 vUv;
-      void main(){
-        float k = smoothstep(.55, 1., uDraw);
-        if (abs(vUv.x - .5)*2. > k) discard;
-        vec2 f = fract(vec2(vUv.x * ${(NET_W * 2 / 7).toFixed(2)}, vUv.y * ${(NET_H / 7).toFixed(2)}));
-        float mesh = max(step(f.x, .16), step(f.y, .16));
-        float band = step(.88, vUv.y);
-        float post = step(.985, abs(vUv.x - .5)*2.);
-        vec3 ink = mix(vec3(.13,.17,.27), vec3(.93), uNight);
-        vec3 col = mix(ink, vec3(1.), max(band, post) * (1. - uNight*.2));
-        float a = max(mesh * mix(.45, .35, uNight), max(band, post) * .95);
-        gl_FragColor = vec4(col, a * uAlpha);
-      }`
-  }));
-  net.position.y = NET_H / 2 + 1;
-  court.add(net);
-
-  // Balle et son ombre
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(8, 18, 12), new THREE.MeshBasicMaterial({ color: '#d9ec3f', transparent: true }));
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(9, 20), new THREE.MeshBasicMaterial({ color: '#1c2140', transparent: true, opacity: 0.25, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 2;
-  court.add(ball, shadow);
+  /* ---------- Décors ---------- */
+  const court = buildCourt(night); scene.add(court.group);
+  const lac = buildLac(night, small); lac.group.position.copy(LAKE); scene.add(lac.group);
+  const chambre = buildChambre(night, img); chambre.group.position.copy(ROOM); scene.add(chambre.group);
 
   /* ---------- Galerie en globe ---------- */
   const globe = new THREE.Group();
-  globe.rotation.order = 'YXZ';
   scene.add(globe);
   const tiles = [];
   const GR = 820;
@@ -231,32 +165,24 @@ async function start() {
       vec2 uv = vUv;
       float r = uPlA / uImgA;
       if (r > 1.) uv.y = (uv.y - .5) / r + .5; else uv.x = (uv.x - .5) * r + .5;
-      vec3 c = uHas > .5 ? texture2D(uTex, uv).rgb : uTint;
-      float l = dot(c, vec3(.299, .587, .114));
-      c = mix(c, vec3(l) * 1.05, uNight);
+      vec3 c = uHas > .5 ? texture2D(uTex, uv).rgb : mix(uTint, vec3(.2), uNight);
       c *= mix(.94, 1.1, uHover);
       float face = smoothstep(-.1, .5, vF);
       vec3 back = mix(vec3(1.), vec3(.5), uNight);
       if (!gl_FrontFacing) { c = back; face = 0.; }
       gl_FragColor = vec4(c, uAlpha * mix(gl_FrontFacing ? .14 : .1, 1., face));
     }`;
-
   let projets = [];
   try { projets = (await (await fetch('content/projets.json')).json()).projets || []; } catch (e) {}
   const pics = [];
-  projets.forEach(p => {
-    const list = [p.couverture, ...(p.medias || []).filter(m => m.type === 'image').map(m => m.src)].filter(Boolean);
-    list.forEach(src => pics.push({ src, p }));
-  });
+  projets.forEach(p => [p.couverture, ...(p.medias || []).filter(m => m.type === 'image').map(m => m.src)].filter(Boolean).forEach(src => pics.push({ src, p })));
   const COUNT = pics.length ? Math.max(pics.length, small ? 40 : 60) : 0;
-  const gold = 2.399963;
-  const texCache = new Map();
   for (let i = 0; i < COUNT; i++) {
     const pic = pics[i % pics.length];
-    const yy = 1 - (i + 0.5) / COUNT * 2, rr = Math.sqrt(1 - yy * yy), th = gold * i;
-    const dest = new THREE.Vector3(Math.cos(th) * rr * GR, yy * GR * 0.92, Math.sin(th) * rr * GR);
+    const yy = 1 - (i + 0.5) / COUNT * 2, rr = Math.sqrt(1 - yy * yy), th = 2.399963 * i;
+    const dest = V(Math.cos(th) * rr * GR, yy * GR * 0.92, Math.sin(th) * rr * GR);
     const u = {
-      uTex: { value: null }, uHas: { value: 0 }, uNight: night.u, uHover: { value: 0 }, uAlpha: { value: 1 },
+      uTex: { value: null }, uHas: { value: 0 }, uNight: night, uHover: { value: 0 }, uAlpha: { value: 1 },
       uImgA: { value: 1.33 }, uPlA: { value: 1.33 }, uSize: { value: new THREE.Vector2(200, 150) }, uR: { value: GR },
       uTint: { value: new THREE.Color().setHSL(0.68 + Math.random() * 0.08, 0.5, 0.75) }
     };
@@ -278,10 +204,8 @@ async function start() {
   function loadTextures() {
     if (texturesAsked) return; texturesAsked = true;
     const maxA = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    pics.forEach(({ src }) => {
-      if (texCache.has(src)) return;
+    [...new Set(pics.map(p => p.src))].forEach(src => {
       const im = new Image(); im.decoding = 'async'; im.src = src;
-      const entry = { tex: null, aspect: 1.33 }; texCache.set(src, entry);
       im.decode().then(() => {
         const s = Math.min(1, 512 / Math.max(im.naturalWidth, im.naturalHeight));
         const cv = document.createElement('canvas');
@@ -289,77 +213,87 @@ async function start() {
         cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
         const t = new THREE.CanvasTexture(cv);
         t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxA; t.minFilter = THREE.LinearMipmapLinearFilter;
-        entry.tex = t; entry.aspect = im.naturalWidth / im.naturalHeight;
-        tiles.forEach(m => { if (m.userData.pic.src === src) { m.userData.u.uTex.value = t; m.userData.u.uHas.value = 1; sizeTile(m, entry.aspect); } });
+        tiles.forEach(m => { if (m.userData.pic.src === src) { m.userData.u.uTex.value = t; m.userData.u.uHas.value = 1; sizeTile(m, im.naturalWidth / im.naturalHeight); } });
       }).catch(() => {});
     });
   }
 
   /* ---------- Taille ---------- */
-  let W = 1, H = 1, fit = 1;
+  let W = 1, H = 1, fit = 1, pxH = 500;
+  const secs = {};
+  function measure() {
+    ['top', 'projets', 'univers', 'apropos', 'galerie'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) secs[id] = { top: el.offsetTop, h: el.offsetHeight };
+    });
+  }
   function resize() {
     W = canvas.clientWidth; H = canvas.clientHeight;
     if (!W || !H) return;
     renderer.setSize(W, H, false);
     camera.aspect = W / H; camera.updateProjectionMatrix();
     fit = Math.max(1, 0.78 / camera.aspect);
-    pU.uPxH.value = (H * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(17.5)));
+    pxH = pU.uPxH.value = (H * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(17.5)));
     measure();
-  }
-
-  /* ---------- Le scénario de la caméra, réglé sur les sections ---------- */
-  const secs = {};
-  function measure() {
-    ['top', 'jeu', 'projets', 'apropos', 'galerie', 'contact'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) secs[id] = { top: el.offsetTop, h: el.offsetHeight };
-    });
   }
   new ResizeObserver(resize).observe(canvas);
   new ResizeObserver(measure).observe(document.body);
   resize();
 
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  /* ---------- Le scénario : une image clé par moment de la page ---------- */
+  const O = V(0, 0, 0);
+  const at = (base, x, y, z) => base.clone().add(V(x, y, z));
   function keys() {
-    const vh = innerHeight, J = secs.jeu, P = secs.projets, G = secs.galerie;
-    const JL = Math.max(1, J.h - vh), GL = Math.max(1, G.h - vh);
-    const mob = camera.aspect < 0.9;
-    const heroY = mob ? -150 * fit : -20;
+    const vh = innerHeight, P = secs.projets, U = secs.univers, A = secs.apropos, G = secs.galerie;
+    const UL = Math.max(1, U.h - vh), GL = Math.max(1, G.h - vh), u = f => U.top + UL * f;
+    const heroY = camera.aspect < 0.9 ? -150 * fit : -20;
+    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 0, scat: 0, gal: 0, lg: O, ls: 1, ...o });
+    const lakeLogo = at(LAKE, 0, 250, -520), roomLogo = at(ROOM, 90, 380, 40);
     return [
-      { y: 0, pos: V(0, 0, 1000), tgt: V(0, heroY, 0), op: 1, draw: 0, scat: 0, gal: 0 },
-      { y: J.top, pos: V(0, 560, 1700), tgt: V(0, -170, 0), op: 1, draw: 1, scat: 0, gal: 0 },
-      { y: J.top + JL * 0.5, pos: V(-1250, -170, 420), tgt: V(0, -110, 0), op: 1, draw: 1, scat: 0, gal: 0 },
-      { y: J.top + JL, pos: V(0, 2050, 760), tgt: V(0, -260, -40), op: 1, draw: 1, scat: 0, gal: 0 },
-      { y: P.top + vh * 0.55, pos: V(0, 2600, 2400), tgt: V(0, 500, 0), op: 0, draw: 1, scat: 1, gal: 0 },
-      { y: G.top - vh * 0.75, pos: V(0, -400, 3600), tgt: V(0, 0, 0), op: 0, draw: 0, scat: 1, gal: 0 },
-      { y: G.top, pos: V(0, 150, 2500), tgt: V(0, 0, 0), op: 1, draw: 0, scat: 0, gal: 1 },
-      { y: G.top + GL, pos: V(0, -60, 2250), tgt: V(0, 0, 0), op: 1, draw: 0, scat: 0, gal: 1 },
-      { y: G.top + GL + vh, pos: V(0, -260, 2700), tgt: V(0, 120, 0), op: 0.55, draw: 0, scat: 0, gal: 1 }
+      k(0, 'hero', V(0, 0, 1000), V(0, heroY, 0)),
+      k(P.top - vh * 0.15, 'hero', V(0, 260, 1500), V(0, 100, 0), { op: 0, scat: 1 }),
+      k(U.top - vh * 0.8, 'lac', at(LAKE, 0, 460, 3000), at(LAKE, 0, 120, -600), { op: 0, scat: 0.7, lg: lakeLogo, ls: 0.9 }),
+      k(u(0.02), 'lac', at(LAKE, 0, 170, 2300), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: 0.9 }),
+      k(u(0.24), 'lac', at(LAKE, -430, -80, 1500), at(LAKE, 160, 90, -320), { lg: lakeLogo, ls: 0.9 }),
+      k(u(0.3), 'lac', at(LAKE, -520, -110, 1300), at(LAKE, 160, 90, -320), { op: 0, lg: lakeLogo, ls: 0.9 }),
+      k(u(0.3) + 1, 'chambre', at(ROOM, 1500, 760, 2000), at(ROOM, -300, 0, -150), { op: 0, lg: roomLogo, ls: 0.55 }),
+      k(u(0.37), 'chambre', at(ROOM, 1000, 460, 1500), at(ROOM, -330, 40, -150), { lg: roomLogo, ls: 0.55 }),
+      k(u(0.58), 'chambre', at(ROOM, -60, 190, 560), at(ROOM, -470, 230, -240), { lg: roomLogo, ls: 0.55 }),
+      k(u(0.64), 'chambre', at(ROOM, -120, 210, 420), at(ROOM, -470, 230, -240), { op: 0, lg: roomLogo, ls: 0.55 }),
+      k(u(0.64) + 1, 'court', V(0, 900, 2400), V(0, -170, 0), { op: 0, draw: 0.3 }),
+      k(u(0.71), 'court', V(0, 560, 1700), V(0, -170, 0), { draw: 1 }),
+      k(u(0.86), 'court', V(-1250, -170, 420), V(0, -110, 0), { draw: 1 }),
+      k(u(1), 'court', V(0, 2050, 760), V(0, -260, -40), { draw: 1 }),
+      k(A.top + vh * 0.5, 'court', V(0, 2600, 2400), V(0, 500, 0), { op: 0, draw: 1, scat: 1 }),
+      k(G.top - vh * 0.75, 'gal', V(0, -400, 3600), O, { op: 0, scat: 1 }),
+      k(G.top, 'gal', V(0, 150, 2500), O, { gal: 1 }),
+      k(G.top + GL, 'gal', V(0, -60, 2250), O, { gal: 1 }),
+      k(G.top + GL + vh, 'gal', V(0, -260, 2700), V(0, 120, 0), { op: 0.55, gal: 1 })
     ];
   }
-  const cam = { pos: V(0, 0, 1000), tgt: V(0, 0, 0), op: 1, draw: 0, scat: 0, gal: 0, galK: 0 };
+  const cam = { pos: V(0, 0, 1000), tgt: V(), lg: V(), ls: 1, op: 1, draw: 0, scat: 0, gal: 0, zones: new Set(['hero']), zone: 'hero' };
   function story(y) {
-    if (!secs.jeu || !secs.galerie || !secs.projets) return;
+    if (!secs.univers || !secs.galerie || !secs.projets || !secs.apropos) return;
     const K = keys();
     let i = 0;
     while (i < K.length - 2 && y > K[i + 1].y) i++;
     const a = K[i], b = K[i + 1];
     const t = ease(clamp((y - a.y) / Math.max(1, b.y - a.y), 0, 1));
-    const gal = a.gal + (b.gal - a.gal) * t, fitG = Math.max(1, 1.2 / camera.aspect), f = fit + (Math.max(fit, fitG) - fit) * gal;
-    cam.pos.lerpVectors(a.pos, b.pos, t).sub(V(0, a.tgt.y + (b.tgt.y - a.tgt.y) * t, 0)).multiplyScalar(f).add(V(0, a.tgt.y + (b.tgt.y - a.tgt.y) * t, 0));
+    const mix = f => a[f] + (b[f] - a[f]) * t;
+    cam.op = mix('op'); cam.draw = mix('draw'); cam.scat = mix('scat'); cam.gal = mix('gal'); cam.ls = mix('ls');
     cam.tgt.lerpVectors(a.tgt, b.tgt, t);
-    cam.op = a.op + (b.op - a.op) * t;
-    cam.draw = a.draw + (b.draw - a.draw) * t;
-    cam.scat = a.scat + (b.scat - a.scat) * t;
-    cam.gal = a.gal + (b.gal - a.gal) * t;
-    cam.inGallery = y > secs.projets.top + secs.projets.h; // la galerie se forme après les projets
+    cam.lg.lerpVectors(a.lg, b.lg, t);
+    const fitG = Math.max(1, 1.2 / camera.aspect), f = fit + (Math.max(fit, fitG) - fit) * cam.gal;
+    cam.pos.lerpVectors(a.pos, b.pos, t).sub(cam.tgt).multiplyScalar(f).add(cam.tgt);
+    cam.zones = new Set([a.z, b.z]);
+    cam.zone = t < 0.5 ? a.z : b.z;
     cam.galScroll = clamp((y - secs.galerie.top) / Math.max(1, secs.galerie.h - innerHeight), 0, 1);
     if (y > secs.apropos.top - innerHeight * 1.5) loadTextures();
   }
 
   /* ---------- Souris ---------- */
-  const ndc = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(), hit = new THREE.Vector3();
-  let pointerIn = false, lastLocal = null, mvx = 0, mvy = 0;
+  const ndc = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(), hit = V();
+  let pointerIn = false;
   addEventListener('pointermove', e => {
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     pointerIn = true;
@@ -367,33 +301,36 @@ async function start() {
     else if (galleryLive) hoverTile();
   }, { passive: true });
   document.addEventListener('pointerleave', () => { pointerIn = false; });
-
   function logoLocal() {
     ray.setFromCamera(ndc, camera);
-    plane.setFromNormalAndCoplanarPoint(V(0, 0, 1).applyQuaternion(logo.getWorldQuaternion(new THREE.Quaternion())), logo.getWorldPosition(new THREE.Vector3()));
+    plane.setFromNormalAndCoplanarPoint(V(0, 0, 1).applyQuaternion(logo.getWorldQuaternion(new THREE.Quaternion())), logo.getWorldPosition(V()));
     if (!ray.ray.intersectPlane(plane, hit)) return null;
     const l = logo.worldToLocal(hit.clone());
     return new THREE.Vector2(l.x, l.y);
   }
-
-  /* Clic sur le logo : explosion ; trois clics rapides : easter egg */
   let taps = 0, tapT = 0;
   addEventListener('pointerdown', e => {
-    if (e.button || cam.op < 0.5 || cam.inGallery || e.target.closest('a,button,input,.hud,.sheet,.lb,.reel-modal,#court')) return;
+    if (e.button || cam.op < 0.5 || cam.zone === 'gal' || e.target.closest('a,button,input,.hud,.sheet,.lb,.reel-modal,#court')) return;
     const l = logoLocal();
     if (!l || Math.abs(l.x) > 230 || Math.abs(l.y) > 260) return;
     pU.uBurst.value.copy(l); pU.uBurstT.value = 0;
     const n = performance.now(); taps = n - tapT < 900 ? taps + 1 : 1; tapT = n;
-    if (taps >= 3) { taps = 0; document.dispatchEvent(new CustomEvent('logo-triple')); }
+    if (taps >= 3 && cam.zone === 'hero') { taps = 0; document.dispatchEvent(new CustomEvent('logo-triple')); }
   });
 
-  /* Galerie : glisser pour tourner, survol, clic pour ouvrir */
-  const galPin = $('#galerie .gal-pin');
-  let galleryLive = false, galDrag = null, rotY = 0, rotX = 0, velY = 0, hovered = null;
+  /* Galerie : on fait tourner le globe dans le sens du geste, dans toutes les directions */
+  const galPin = document.querySelector('#galerie .gal-pin');
+  const gq = new THREE.Quaternion(), qa = new THREE.Quaternion(), AX = V(1, 0, 0), AY = V(0, 1, 0);
+  let galleryLive = false, galDrag = null, avx = 0, avy = 0, hovered = null, lastGS = 0;
+  function spin(ax, ay) {
+    if (ay) gq.premultiply(qa.setFromAxisAngle(AY, ay));
+    if (ax) gq.premultiply(qa.setFromAxisAngle(AX, ax));
+  }
+  spin(0.12, 0);
   function hoverTile() {
     ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects(tiles.filter(m => m.visible), false)[0];
-    const m = h && h.object.userData.u.uAlpha.value > 0.5 ? h.object : null;
+    const h = ray.intersectObjects(tiles.filter(m => m.visible), false).find(h => h.object.userData.u.uAlpha.value > 0.5 && h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(ray.ray.direction) < 0);
+    const m = h ? h.object : null;
     if (m === hovered) return;
     hovered = m;
     document.body.dataset.ghover = m ? '1' : '';
@@ -401,89 +338,96 @@ async function start() {
   }
   galPin?.addEventListener('pointerdown', e => {
     if (e.button || e.target.closest('a,button')) return;
-    galDrag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, touch: e.pointerType !== 'mouse' };
+    galDrag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, touch: e.pointerType !== 'mouse', t: performance.now() };
+    avx = avy = 0;
   });
   function dragMove(e) {
-    const dx = e.clientX - galDrag.x, dy = e.clientY - galDrag.y;
+    const dx = e.clientX - galDrag.x, dy = galDrag.touch ? 0 : e.clientY - galDrag.y;
     galDrag.x = e.clientX; galDrag.y = e.clientY;
     if (Math.hypot(e.clientX - galDrag.sx, e.clientY - galDrag.sy) > 6) galDrag.moved = true;
-    rotY += dx * 0.005; velY = dx * 0.005;
-    if (!galDrag.touch) rotX = clamp(rotX + dy * 0.003, -0.5, 0.5);
+    const k = 0.0045;
+    spin(dy * k, dx * k);
+    avx = avx * 0.5 + dy * k * 0.5; avy = avy * 0.5 + dx * k * 0.5;
   }
   addEventListener('pointerup', () => {
     if (!galDrag) return;
     const was = galDrag; galDrag = null;
-    if (!was.moved) { hoverTile(); if (hovered) document.dispatchEvent(new CustomEvent('open-project', { detail: hovered.userData.pic.p.slug })); }
+    if (!was.moved) { hoverTile(); if (hovered) document.dispatchEvent(new CustomEvent('open-project', { detail: hovered.userData.pic.p.slug })); avx = avy = 0; }
   });
   addEventListener('pointercancel', () => { galDrag = null; });
 
   /* ---------- Boucle ---------- */
   const clock = new THREE.Clock();
-  let smY = scrollY, mStr = 0, ballT = 0, ballFrom = V(-120, 0, -600), ballTo = V(140, 0, 600), wasDrawn = true;
+  let smY = scrollY, wasDrawn = true, lastCl = -1;
   const mouseL = new THREE.Vector2(1e5, 1e5);
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
-    smY += (scrollY - smY) * (reduce ? 1 : 0.18);
+    smY += (scrollY - smY) * (reduce ? 1 : 0.2);
     story(smY);
     canvas.style.opacity = cam.op.toFixed(3);
+    /* les formes du fond s'effacent quand un décor occupe l'écran */
+    const cl = cam.zone === 'hero' ? 1 : +(1 - cam.op).toFixed(2);
+    if (cl !== lastCl) { lastCl = cl; root.style.setProperty('--cl', cl); }
     if (cam.op < 0.01) { if (wasDrawn) { renderer.clear(); wasDrawn = false; } return; }
     wasDrawn = true;
 
-    night.v += (night.target - night.v) * 0.08; night.u.value = night.v;
+    night.value += (nightTarget - night.value) * 0.08;
     pU.uTime.value = reduce ? 0 : time;
     if (pU.uAssemble.value < 1) pU.uAssemble.value = Math.min(1, pU.uAssemble.value + dt / 2.4);
     pU.uBurstT.value += dt;
     pU.uScatter.value = cam.scat;
 
-    /* caméra */
     camera.position.copy(cam.pos);
-    if (!reduce && !cam.inGallery && pointerIn) camera.position.x += ndc.x * 40 * fit, camera.position.y += ndc.y * 26 * fit;
+    if (!reduce && cam.zone !== 'gal' && pointerIn) { camera.position.x += ndc.x * 40 * fit; camera.position.y += ndc.y * 26 * fit; }
     camera.lookAt(cam.tgt);
 
-    /* le logo fait face à la caméra, avec une légère inclinaison vers la souris */
+    /* le logo : il se tourne en partie vers la caméra et suit franchement la souris, pour qu'on voie son épaisseur */
+    logoPivot.position.copy(cam.lg);
+    logoPivot.position.y += reduce ? 0 : Math.sin(time * 0.9) * 8;
+    logoPivot.scale.setScalar(cam.ls);
     const d = camera.position.clone().sub(logoPivot.position);
     const yaw = Math.atan2(d.x, d.z), pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
-    logoPivot.rotation.set(-pitch * 0.9 + (pointerIn ? -ndc.y * 0.08 : 0), yaw + (pointerIn ? ndc.x * 0.12 : 0), 0);
-    logoPivot.position.y = reduce ? 0 : Math.sin(time * 0.9) * 6 * cam.draw;
+    const mx = pointerIn && !reduce ? ndc.x : 0, my = pointerIn && !reduce ? ndc.y : 0;
+    const idle = reduce ? 0 : Math.sin(time * 0.45) * 0.18;
+    logoPivot.rotation.set(-pitch * 0.85 - my * 0.3, yaw * 0.8 + mx * 0.55 + idle, 0);
 
-    /* souris -> repère du logo */
-    const l = !reduce && pointerIn && !cam.inGallery ? logoLocal() : null;
+    /* traînée de la souris dans le repère du logo */
+    const l = !reduce && pointerIn && cam.zone !== 'gal' ? logoLocal() : null;
+    for (const tr of trail) tr.z *= 0.9;
     if (l) {
       if (mouseL.x > 1e4) mouseL.copy(l);
-      const vx = l.x - mouseL.x, vy = l.y - mouseL.y;
-      mvx = mvx * 0.8 + vx * 0.2; mvy = mvy * 0.8 + vy * 0.2;
-      mouseL.lerp(l, 0.35);
+      const sp = l.distanceTo(mouseL);
+      mouseL.lerp(l, 0.5);
+      if (sp > 1.5) { const tr = trail.pop(); tr.set(mouseL.x, mouseL.y, clamp(0.35 + sp / 40, 0, 1)); trail.unshift(tr); }
+      else { trail[0].set(mouseL.x, mouseL.y, Math.max(trail[0].z, 0.35)); }
     }
-    mStr += ((l ? 1 : 0) - mStr) * 0.1;
-    pU.uMouse.value.copy(mouseL); pU.uMouseStr.value = mStr;
-    pU.uVel.value.set(clamp(mvx, -40, 40), clamp(mvy, -40, 40));
 
-    /* court */
-    court.visible = cam.draw > 0.001 && !cam.inGallery;
-    cU.uDraw.value = cam.draw;
-    if (court.visible) {
-      ballT += dt / 1.5;
-      if (ballT >= 1) { ballT = 0; ballFrom.copy(ballTo); ballTo.set((Math.random() - 0.5) * 420, 0, ballFrom.z > 0 ? -600 : 600); }
-      const t = reduce ? 0.5 : ballT, land = 0.76;
-      let h;
-      if (t < land) { const u = t / land; h = 55 * (1 - u) + 230 * 4 * u * (1 - u); }
-      else { const u = (t - land) / (1 - land); h = 55 * u + 70 * 4 * u * (1 - u); }
-      ball.position.set(ballFrom.x + (ballTo.x - ballFrom.x) * t, 8 + h, ballFrom.z + (ballTo.z - ballFrom.z) * t);
-      shadow.position.set(ball.position.x, 2, ball.position.z);
-      shadow.scale.setScalar(1 + h / 160);
-      const bv = clamp((cam.draw - 0.7) / 0.3, 0, 1);
-      ball.material.opacity = bv; shadow.material.opacity = 0.22 * bv * (1 - night.v * 0.5);
-      ball.material.color.set(night.v > 0.5 ? '#ededed' : '#d9ec3f');
-      shadow.material.color.set(night.v > 0.5 ? '#ffffff' : '#1c2140');
+    /* reflet dans le lac */
+    const inLac = cam.zones.has('lac');
+    mirror.visible = inLac;
+    if (inLac) {
+      mirror.position.set(logoPivot.position.x, 2 * (LAKE.y + WATER) - logoPivot.position.y, logoPivot.position.z);
+      mirror.rotation.set(-logoPivot.rotation.x, logoPivot.rotation.y, 0);
+      mirror.scale.set(cam.ls, -cam.ls, cam.ls);
+      rMat.uniforms.uAlpha.value = 0.28;
     }
+
+    /* décors */
+    court.group.visible = cam.zones.has('court') && cam.draw > 0.001;
+    if (court.group.visible) court.update(dt, cam.draw, night.value, reduce);
+    lac.group.visible = inLac;
+    if (inLac) lac.update(reduce ? 0 : time, night.value, pxH);
+    chambre.group.visible = cam.zones.has('chambre');
+    if (chambre.group.visible) chambre.update(reduce ? 0 : time, night.value);
 
     /* galerie */
-    galleryLive = cam.inGallery && cam.gal > 0.98 && cam.op > 0.5;
-    globe.visible = cam.inGallery && cam.gal > 0.001;
+    galleryLive = cam.zone === 'gal' && cam.gal > 0.98 && cam.op > 0.5;
+    globe.visible = cam.zones.has('gal') && cam.gal > 0.001;
     if (globe.visible) {
-      if (!galDrag) { velY *= 0.94; rotY += velY + (reduce ? 0 : 0.0012); rotX *= 0.97; }
-      globe.rotation.set(rotX + 0.12, rotY + cam.galScroll * Math.PI * 0.8, 0);
+      if (!galDrag) { avx *= 0.95; avy *= 0.95; spin(avx, avy + (reduce ? 0 : 0.0012)); }
+      spin(0, (cam.galScroll - lastGS) * Math.PI * 0.8);
+      globe.quaternion.copy(gq);
       tiles.forEach(m => {
         const ud = m.userData;
         const e = ease(clamp((cam.gal - ud.delay) / (1 - ud.delay), 0, 1));
@@ -496,8 +440,9 @@ async function start() {
         ud.u.uHover.value = ud.hover; ud.u.uAlpha.value = e;
       });
     }
+    lastGS = cam.galScroll || 0;
     if (!galleryLive && hovered) { hovered = null; document.body.dataset.ghover = ''; document.dispatchEvent(new CustomEvent('gallery-hover', { detail: null })); }
-    pU.uAlpha.value = cam.inGallery ? 0.9 : 1;
+    pU.uAlpha.value = cam.zone === 'gal' ? 0.9 : 1;
 
     renderer.render(scene, camera);
   }

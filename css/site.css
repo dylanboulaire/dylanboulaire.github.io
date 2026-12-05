@@ -48,12 +48,12 @@ em{font-style:italic}
 
 /* ---------- Toile de fond : ciel + formes du logo qui dérivent ---------- */
 .backdrop{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 48%,var(--sky3) 78%,var(--bg) 100%);transition:background .8s}
-.cloud{position:absolute;background:#fff;opacity:.38;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;will-change:transform}
-:root[data-mode=nuit] .cloud{opacity:.035}
+.cloud{position:absolute;background:#fff;opacity:calc(.26 * var(--cl,1));transition:opacity .4s;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;will-change:transform}
+:root[data-mode=nuit] .cloud{opacity:calc(.03 * var(--cl,1))}
 .c1{--m:url(../assets/logo/dome.png);width:42vw;aspect-ratio:628/537;left:-12vw;top:52%}
 .c2{--m:url(../assets/logo/tri.png);width:24vw;aspect-ratio:322/220;right:2vw;top:8%}
 .c3{--m:url(../assets/logo/tri.png);width:11vw;aspect-ratio:322/220;left:44%;top:78%}
-.c4{--m:url(../assets/logo/dome.png);width:16vw;aspect-ratio:628/537;right:18vw;top:62%;opacity:.25}
+.c4{--m:url(../assets/logo/dome.png);width:16vw;aspect-ratio:628/537;right:18vw;top:62%}
 #stage{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 #fluid{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 main{position:relative;z-index:2}
@@ -133,21 +133,21 @@ html.gl .lens{opacity:0;pointer-events:none}
 
 /* Aberration chromatique et petits sauts d'image cathodique sur les grands textes */
 .rgb{text-shadow:var(--rgb)}
-.rgb,.cap h2{animation:wobble 7s steps(1) infinite}
+.rgb{animation:wobble 7s steps(1) infinite}
 .statement{animation-delay:-2.3s}.contact h2{animation-delay:-4.1s}.mail{animation-delay:-5.6s}
 @keyframes wobble{0%,93%,100%{transform:none}94%{transform:translateX(2px) skewX(-1.2deg)}95%{transform:translateX(-1.5px)}96.5%{transform:translateX(.6px) skewX(.6deg)}}
 
-/* ---------- Le court : la caméra tourne autour du logo ---------- */
-.jeu{position:relative;height:340vh}
-.jeu-pin{position:sticky;top:0;height:100svh;overflow:hidden;pointer-events:none}
-.cap{position:absolute;left:calc(var(--frame) + var(--pad) + 2vw);top:50%;max-width:min(36vw,460px);opacity:var(--o,0);transform:translateY(calc(-50% + (1 - var(--o,0)) * 40px));will-change:opacity,transform}
+/* ---------- Univers : trois décors, comme trois chaînes ---------- */
+.univers{position:relative;height:620vh}
+.univ-pin{position:sticky;top:0;height:100svh;overflow:hidden;pointer-events:none}
+.univ-label{position:absolute;top:calc(var(--frame) + 74px);left:calc(var(--frame) + var(--pad));margin:0}
+.cap{position:absolute;left:calc(var(--frame) + var(--pad) + 2vw);top:50%;max-width:min(36vw,470px);opacity:var(--o,0);transform:translateY(calc(-50% + (1 - var(--o,0)) * 40px));will-change:opacity,transform}
 .cap.r{left:auto;right:calc(var(--frame) + var(--pad) + 2vw);text-align:right}
 .cap p{margin:0;color:var(--soft)}
-.cap h2{font-weight:400;font-size:clamp(46px,6.4vw,110px);line-height:.88;letter-spacing:-.03em;margin:14px 0 18px;text-shadow:var(--rgb)}
-.cap .sub{max-width:30ch;display:inline-block}
-.jeu-score{position:absolute;left:50%;bottom:calc(var(--frame) + 62px);translate:-50% 0;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:99px;color:var(--soft);font-variant-numeric:tabular-nums}
-@media (max-width:760px){.cap,.cap.r{left:calc(var(--frame) + var(--pad));right:calc(var(--frame) + var(--pad));top:auto;bottom:calc(var(--frame) + 110px);max-width:none;text-align:left;transform:translateY(calc((1 - var(--o,0)) * 30px))}}
-
+.cap h3{font-weight:400;font-size:clamp(46px,6.4vw,110px);line-height:.88;letter-spacing:-.03em;margin:14px 0 18px}
+.cap .sub{max-width:32ch;display:inline-block;color:var(--ink)}
+.univ-ch{position:absolute;left:50%;bottom:calc(var(--frame) + 62px);translate:-50% 0;margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:99px;color:var(--soft);font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--bg) 50%,transparent)}
+@media (max-width:760px){.univ-ch{display:none}.cap,.cap.r{left:calc(var(--frame) + var(--pad));right:calc(var(--frame) + var(--pad));top:auto;bottom:calc(var(--frame) + 110px);max-width:none;text-align:left;transform:translateY(calc((1 - var(--o,0)) * 30px))}}
 
 /* ---------- Projets : cassettes VHS sur un arc ---------- */
 .tapes{position:relative;height:calc(var(--n,8) * 40vh + 100vh)}
@@ -179,7 +179,6 @@ html.gl .lens{opacity:0;pointer-events:none}
 .tape-shell{position:absolute;left:12%;right:12%;top:-6%;height:8%;background:#1b1b1b;border-radius:4px 4px 0 0;transform:translateZ(-6px);box-shadow:inset 0 2px 0 rgba(255,255,255,.08)}
 .tape-shell::after{content:"";position:absolute;left:30%;right:30%;top:30%;height:60%;background:#333;border-radius:6px 6px 0 0}
 :root[data-mode=nuit] .tape-face{background:#0a0a0a}
-:root[data-mode=nuit] .tape-art img{filter:grayscale(1) contrast(1.1)}
 .tape-info{position:absolute;left:50%;bottom:calc(var(--frame) + 62px);translate:-50% 0;width:min(560px,80vw);text-align:center;z-index:3}
 .tape-info .ti-name{margin:0;color:var(--soft)}
 .tape-info .ti-desc{margin:6px 0 4px;font-family:var(--mono);font-size:12.5px;line-height:1.55;letter-spacing:.04em;text-transform:uppercase}
@@ -204,29 +203,38 @@ html.gl .lens{opacity:0;pointer-events:none}
 /* ---------- Profil ---------- */
 .profile{position:relative;padding:clamp(90px,12vw,170px) 0 clamp(60px,8vw,110px);overflow-x:clip}
 .statement{font-weight:400;font-size:clamp(40px,5.6vw,92px);line-height:.98;letter-spacing:-.025em;margin:0 auto;max-width:18ch;text-align:center}
-/* La bio remonte par-dessus le portrait et s'écarte autour de lui */
-.bio-stage{position:relative;margin-top:clamp(40px,6vw,90px)}
-.bio-pin{position:sticky;top:0;height:100svh;display:grid;place-items:center;pointer-events:none}
-.bio-photo{position:relative;margin:0;width:min(30vw,44svh,340px);aspect-ratio:3/4;overflow:hidden;border-radius:4px;box-shadow:0 40px 90px -40px rgba(20,20,60,.6)}
-.bio-photo img{width:100%;height:100%;object-fit:cover;transform:scale(var(--z,1.12));filter:contrast(1.04) saturate(.95)}
-:root[data-mode=nuit] .bio-photo img{filter:grayscale(1) contrast(1.1)}
-.bio-photo figcaption{position:absolute;left:10px;right:10px;bottom:8px;display:flex;justify-content:space-between;color:#fff;font-size:10.5px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-.bio-photo::after{content:"";position:absolute;inset:8px;border:1px solid rgba(255,255,255,.35);border-radius:2px;pointer-events:none}
-.bio-text{position:relative;margin:-60svh auto 0;padding:0 calc(var(--frame) + var(--pad)) 55svh;max-width:1400px;font-size:clamp(30px,4.2vw,68px);line-height:1.08;letter-spacing:-.02em;text-align:center}
-.bl{display:grid;grid-template-columns:1fr 1fr;column-gap:.26em;white-space:nowrap}
-.bl>span{display:block;transition:none}
-.bl .l{text-align:right}.bl .r{text-align:left}
-.dispo{display:flex;justify-content:center;align-items:center;gap:10px;margin:0 0 60px;color:var(--soft);text-align:center}
+/* Le portrait en cassette VHS, qui tourne avec la souris et le défilement ; la bio s'allume ligne à ligne */
+.profile-main{display:grid;grid-template-columns:minmax(240px,360px) minmax(0,1fr);gap:clamp(30px,6vw,110px);align-items:start;margin-top:clamp(50px,7vw,110px)}
+.portrait-stage{position:sticky;top:calc(var(--frame) + 110px);perspective:1100px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.vhs3d{position:relative;display:block;width:min(100%,320px);aspect-ratio:5/7.2;transform-style:preserve-3d;will-change:transform;text-align:left}
+.vhs3d .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:3px;overflow:hidden;background:#111;color:#f2eef8;display:flex;flex-direction:column;padding:7%;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
+.vhs3d .front{transform:translateZ(22px)}
+.vhs3d .back{transform:rotateY(180deg) translateZ(22px);justify-content:space-between}
+.vhs3d .side{position:absolute;top:0;bottom:0;width:44px;left:50%;margin-left:-22px;background:#0b0b0b;color:var(--gold);display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;backface-visibility:hidden}
+.vhs3d .side.r{transform:rotateY(90deg) translateZ(160px)}
+.vhs3d .side.l{transform:rotateY(-90deg) translateZ(160px)}
+.vhs3d .tape-top{display:flex;justify-content:space-between;align-items:center;font-size:10px;opacity:.85}
+.vhs3d .tape-top b{display:inline-block;width:1.6em;height:1.9em;background:currentColor;-webkit-mask:url(../assets/logo/logo.svg) center/contain no-repeat;mask:url(../assets/logo/logo.svg) center/contain no-repeat}
+.vhs3d .photo{flex:1;margin:7% 0;overflow:hidden;border:1px solid var(--gold)}
+.vhs3d .photo img{width:100%;height:100%;object-fit:cover;filter:contrast(1.04) saturate(.95)}
+.vhs3d .big{font-size:clamp(34px,3.4vw,48px);line-height:.86;letter-spacing:-.02em;color:var(--gold)}
+:root[data-mode=nuit] .vhs3d .big,:root[data-mode=nuit] .vhs3d .side{color:#f2f2f2}
+:root[data-mode=nuit] .vhs3d .photo{border-color:#f2f2f2}
+.vhs3d .face::after{content:"";position:absolute;inset:3px;border:1px dashed rgba(255,255,255,.14);pointer-events:none}
+.vhs3d .back-txt{font-size:10.5px;line-height:1.6;opacity:.85}
+.vhs-hint{margin:0;color:var(--soft)}
+.bio-text{margin:0 0 40px;font-size:clamp(26px,2.7vw,44px);line-height:1.18;letter-spacing:-.012em}
+.bio-text .w{opacity:var(--wo,.3);transition:opacity .35s}
+@media (max-width:900px){.profile-main{grid-template-columns:1fr}.portrait-stage{position:relative;top:0}.vhs3d{width:min(70vw,300px)}}
+.dispo{display:flex;align-items:center;gap:10px;margin:0 0 50px;color:var(--soft)}
 .dispo::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 4px color-mix(in srgb,var(--leaf) 25%,transparent)}
-.profile-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,4vw,70px);align-items:start}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:clamp(20px,3vw,50px);align-items:start}
 .col h3{margin:0 0 12px;font:inherit;color:var(--soft)}
 .col ul{list-style:none;padding:0;margin:0 0 40px}
 .col li{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .col li span{color:var(--soft);text-align:right}
 .col a{text-decoration:none}
 .col a:hover{text-decoration:underline;text-underline-offset:4px}
-@media (max-width:900px){.profile-grid{grid-template-columns:1fr}}
-@media (max-width:600px){.bio-photo{width:34vw}.bio-photo figcaption{display:none}.bio-text{font-size:22px;padding-left:12px;padding-right:12px}}
 
 /* ---------- Galerie en globe ---------- */
 .galerie{position:relative;height:300vh}
@@ -300,17 +308,12 @@ html:not(.gl) .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minm
 .reel-modal video{width:min(100%,1300px);max-height:80vh;background:#000}
 .lb button,.reel-modal button{position:absolute;top:calc(var(--frame) + 56px);right:calc(var(--frame) + var(--pad));color:#fff;font-family:var(--mono);font-size:12px;letter-spacing:.08em;padding:9px 14px;border:1px solid #fff5;border-radius:99px}
 
-/* ---------- Curseur : un anneau lumineux, la fumée fait le reste ---------- */
-.c-ring,.c-label{position:fixed;left:0;top:0;pointer-events:none;z-index:130;display:none}
-.c-ring{width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:1px solid rgba(255,255,255,.9);box-shadow:0 0 14px rgba(255,255,255,.55),inset 0 0 10px rgba(255,255,255,.35);mix-blend-mode:difference;transition:width .45s cubic-bezier(.2,.7,.2,1),height .45s cubic-bezier(.2,.7,.2,1),margin .45s cubic-bezier(.2,.7,.2,1),opacity .3s,background .3s}
-.c-ring.link{width:60px;height:60px;margin:-30px 0 0 -30px;background:rgba(255,255,255,.12)}
-.c-ring.drag{width:84px;height:84px;margin:-42px 0 0 -42px}
-.c-ring.hide{opacity:0}
-.c-label{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#fff;mix-blend-mode:difference;white-space:nowrap;opacity:0;transition:opacity .25s}
+/* ---------- Curseur : le curseur normal, la fumée lumineuse, et une étiquette sur ce qui se manipule ---------- */
+.c-label{position:fixed;left:0;top:0;pointer-events:none;z-index:130;display:none;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#fff;mix-blend-mode:difference;white-space:nowrap;opacity:0;transition:opacity .25s}
 .c-label.on{opacity:1}
-html.fx,html.fx *{cursor:none!important}
-html.fx .c-ring,html.fx .c-label{display:block}
-body.racket .c-ring,body.racket .c-label{opacity:0!important}
+html.fx .c-label{display:block}
+body.racket .c-label{opacity:0!important}
+body.racket{cursor:none}
 
 /* Easter egg */
 #court{position:fixed;inset:0;z-index:125;pointer-events:none;display:none}
@@ -318,7 +321,7 @@ body.racket .c-ring,body.racket .c-label{opacity:0!important}
 .score{position:fixed;top:calc(var(--frame) + 64px);left:50%;translate:-50% 0;z-index:126;padding:9px 18px;border-radius:99px;background:var(--ink);color:var(--bg);font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;display:none}
 .score.on{display:block}
 
-@media (hover:none),(pointer:coarse){.c-ring,.c-label{display:none!important}}
+@media (hover:none),(pointer:coarse){.c-label{display:none!important}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   .boot{display:none}

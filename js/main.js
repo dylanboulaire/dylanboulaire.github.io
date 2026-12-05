@@ -335,7 +335,7 @@ addEventListener('keydown', e => {
 
 /* ---------------- Curseur, profil, galerie, court ---------------- */
 if (fine) root.classList.add('fx');
-const cRing = $('#cRing'), cLabel = $('#cLabel');
+const cLabel = $('#cLabel');
 let rx = mx, ry = my, lx = mx, ly = my, t = 0;
 const clouds = $$('.cloud');
 
@@ -346,57 +346,37 @@ function updateCursor(el) {
   if (el.closest('.tape.on')) label = '[ Lire la cassette ]';
   else if (el.closest('.tape')) label = '[ Sélectionner ]';
   else if (el.closest('.tapes-pin') && !el.closest('button,a')) label = '[ Glisser / défiler ]';
-  else if (el.closest('.gal-pin') && !el.closest('button,a')) { if (document.body.dataset.ghover) label = '[ Ouvrir ]'; else drag = true; }
+  else if (el.closest('.gal-pin') && !el.closest('button,a')) label = document.body.dataset.ghover ? '[ Ouvrir ]' : '[ Glisser ]';
   else if (el.closest('.media')) label = '[ Voir ]';
   cLabel.textContent = label;
   cLabel.classList.toggle('on', !!label);
-  cRing.classList.toggle('link', !label && !drag && !!el.closest('a,button'));
-  cRing.classList.toggle('drag', drag);
-  cRing.classList.toggle('hide', !!label && !document.body.dataset.ghover);
 }
 document.addEventListener('pointerover', e => { lastOver = e.target; updateCursor(lastOver); });
 setInterval(() => { if (fine && lastOver) updateCursor(document.elementFromPoint(mx, my) || lastOver); }, 150);
-document.addEventListener('pointerleave', () => { cRing.style.opacity = '0'; });
-document.addEventListener('pointerenter', () => { cRing.style.opacity = ''; });
 
-/* Profil : la bio remonte par-dessus le portrait et s'ouvre autour de lui */
-const bioEl = $('#bio'), bioStage = $('.bio-stage'), photo = $('.bio-photo');
-let bioLines = [], bioText = '';
+/* Profil : la cassette du portrait tourne avec le défilement et la souris, un clic la retourne ;
+   la bio s'allume mot à mot en passant au milieu de l'écran */
+const bioEl = $('#bio'), portrait = $('#portrait'), profile = $('#apropos');
+let words = [], flipped = false, flipA = 0;
 function buildBio(text) {
-  bioText = text || bioText;
-  if (!bioText) return;
-  bioEl.setAttribute('aria-label', bioText);
-  const max = innerWidth < 600 ? 11 : innerWidth < 1100 ? 22 : 28;
-  const lines = [];
-  let cur = [];
-  bioText.split(/\s+/).forEach(w => {
-    if (cur.length && (cur.join(' ') + ' ' + w).length > max) { lines.push(cur); cur = []; }
-    cur.push(w);
-  });
-  if (cur.length) lines.push(cur);
-  bioEl.innerHTML = lines.map(ws => {
-    const total = ws.join(' ').length;
-    let k = 0, n = 0;
-    while (k < ws.length - 1 && n + ws[k].length < total / 2) { n += ws[k].length + 1; k++; }
-    k = Math.max(1, k);
-    return `<span class="bl" aria-hidden="true"><span class="l">${esc(ws.slice(0, k).join(' '))}</span><span class="r">${esc(ws.slice(k).join(' '))}</span></span>`;
-  }).join('');
-  bioLines = [...bioEl.children].map(el => ({ el, w: el.firstChild.offsetWidth + el.lastChild.offsetWidth, g: -1 }));
+  bioEl.setAttribute('aria-label', text);
+  bioEl.innerHTML = text.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : `<span class="w" aria-hidden="true">${esc(w)}</span>`).join('');
+  words = [...bioEl.querySelectorAll('.w')].map(el => ({ el, o: -1 }));
 }
-let bioW = innerWidth;
-addEventListener('resize', () => { if (Math.abs(innerWidth - bioW) > 40) { bioW = innerWidth; buildBio(); } });
-document.fonts?.ready.then(() => buildBio());
-function bioFrame() {
-  const sr = bioStage.getBoundingClientRect();
-  if (sr.bottom < 0 || sr.top > innerHeight) return;
-  const pr = photo.getBoundingClientRect(), pc = pr.top + pr.height / 2;
-  photo.style.setProperty('--z', (1.18 - clamp((innerHeight - sr.top) / (sr.height + innerHeight), 0, 1) * 0.2).toFixed(3));
-  for (const L of bioLines) {
-    const r = L.el.getBoundingClientRect(), cy = r.top + r.height / 2;
-    const f = clamp(1 - (Math.abs(cy - pc) - pr.height / 2) / (r.height * 2.2), 0, 1);
-    const want = Math.min(pr.width + (innerWidth < 600 ? 22 : 48), innerWidth - 2 * Math.max(L.el.firstChild.offsetWidth, L.el.lastChild.offsetWidth) - 24) * (f * f * (3 - 2 * f));
-    const g = Math.max(0, want);
-    if (Math.abs(g - L.g) > 0.3) { L.g = g; L.el.style.columnGap = `calc(.26em + ${g.toFixed(1)}px)`; }
+portrait.addEventListener('click', () => { flipped = !flipped; });
+function bioFrame(nx, ny) {
+  const pr = profile.getBoundingClientRect();
+  if (pr.bottom < 0 || pr.top > innerHeight) return;
+  const p = clamp((innerHeight - pr.top) / (innerHeight + pr.height), 0, 1);
+  flipA += ((flipped ? 180 : 0) - flipA) * 0.1;
+  portrait.style.transform = `rotateY(${((p - 0.5) * 60 + nx * 40 + flipA).toFixed(2)}deg) rotateX(${(-ny * 14 + (p - 0.5) * -8).toFixed(2)}deg)`;
+  const br = bioEl.getBoundingClientRect();
+  if (br.bottom < 0 || br.top > innerHeight) return;
+  const line = innerHeight * 0.72;
+  for (const w of words) {
+    const top = w.el.offsetTop + br.top;
+    const o = reduce ? 1 : +clamp(0.3 + (line - top) / (innerHeight * 0.18), 0.3, 1).toFixed(2);
+    if (o !== w.o) { w.o = o; w.el.style.setProperty('--wo', o); }
   }
 }
 
@@ -415,15 +395,18 @@ document.addEventListener('gallery-hover', e => {
 });
 document.addEventListener('open-project', e => { location.hash = e.detail; });
 
-/* Le court : les légendes apparaissent à chaque changement de point de vue */
-const jeu = $('#jeu'), caps = $$('.cap'), jeuScore = $('#jeuScore');
-let lastBeat = -1;
-function jeuFrame() {
-  const L = Math.max(1, jeu.offsetHeight - innerHeight), raw = (scrollY - jeu.offsetTop) / L;
-  if (raw < -1.2 || raw > 1.4) return;
-  caps.forEach((c, i) => { const o = clamp(1 - Math.abs(raw - i * 0.5 - (i === 0 ? 0.04 : 0)) / 0.2, 0, 1); c.style.setProperty('--o', o.toFixed(3)); });
-  const beat = clamp(Math.round(raw * 2), 0, 2);
-  if (beat !== lastBeat) { lastBeat = beat; jeuScore.textContent = `Jeu ${p2(beat + 1)} / 03 · ${['15 – 0', '30 – 0', '40 – 0'][beat]}`; }
+/* Univers : une légende par décor, et un changement de chaîne (neige) entre deux décors */
+const univ = $('#univers'), caps = $$('.cap'), univCh = $('#univCh');
+const BEATS = [0.13, 0.45, 0.84], CUTS = [0.3, 0.64];
+let lastBeat = -1, lastRaw = null;
+function univFrame() {
+  const L = Math.max(1, univ.offsetHeight - innerHeight), raw = (scrollY - univ.offsetTop) / L;
+  if (lastRaw !== null && CUTS.some(c => (lastRaw - c) * (raw - c) < 0)) channelSwitch();
+  lastRaw = raw;
+  if (raw < -0.3 || raw > 1.3) return;
+  caps.forEach((c, i) => { const o = clamp(1 - Math.abs(raw - BEATS[i]) / 0.13, 0, 1); c.style.setProperty('--o', o.toFixed(3)); });
+  const beat = raw < CUTS[0] ? 0 : raw < CUTS[1] ? 1 : 2;
+  if (beat !== lastBeat) { lastBeat = beat; univCh.textContent = `Chaîne ${p2(beat + 1)} / 03 · ${['Dehors', 'Chez moi', 'Le court'][beat]}`; }
 }
 
 /* Loupe liquide : sous la souris, les lettres des grands titres gonflent, s'écartent et se dédoublent en couleurs */
@@ -488,7 +471,6 @@ function frame() {
   rx += (mx - rx) * 0.22; ry += (my - ry) * 0.22; lx += (mx - lx) * 0.06; ly += (my - ly) * 0.06;
   const nx = lx / innerWidth - 0.5, ny = ly / innerHeight - 0.5;
   if (fine) {
-    cRing.style.transform = `translate(${rx}px,${ry}px)`;
     cLabel.style.transform = `translate(${mx + 14}px,${my + 12}px)`;
     lensFrame(vx, vy);
   }
@@ -502,8 +484,8 @@ function frame() {
     pos += (target - pos) * (reduce ? 1 : 0.14);
     layoutTapes(false);
   }
-  jeuFrame();
-  bioFrame();
+  univFrame();
+  bioFrame(nx, ny);
 }
 function loop(time) {
   lenis?.raf(time);

@@ -36,7 +36,7 @@
 <header class="hud hud-top">
   <div class="hud-left"><a href="#top" class="keep"><i class="sq"></i>Accueil</a><span class="tc rec" id="tc">00:00:00:00</span></div>
   <a class="hud-logo" href="#top" aria-label="Dylan Boulaire, retour à l'accueil"><i class="mark"></i><small><span>Portfolio</span><span>2026</span></small></a>
-  <nav class="hud-nav" aria-label="Principale"><a href="#projets" class="keep">Projets</a><a href="#apropos">Profil</a><a href="#galerie" class="keep">Galerie</a><a href="#contact">Contact</a></nav>
+  <nav class="hud-nav" aria-label="Principale"><a href="#projets" class="keep">Projets</a><a href="#univers">Univers</a><a href="#apropos">Profil</a><a href="#galerie" class="keep">Galerie</a><a href="#contact">Contact</a></nav>
 </header>
 <div class="hud hud-bot">
   <span class="hide-s" id="clock">Bordeaux --:--</span>
@@ -63,15 +63,6 @@
     </div>
   </section>
 
-  <section class="jeu" id="jeu" aria-label="Ce que je fais" data-ch="Court">
-    <div class="jeu-pin">
-      <div class="cap" style="--i:0"><p class="mono">[ 01 · Montage ]</p><h2 class="rgb">Le rythme,<br><em>d'abord.</em></h2><p class="mono sub">Couper au bon moment, comme on frappe au bon moment.</p></div>
-      <div class="cap r" style="--i:1"><p class="mono">[ 02 · Motion ]</p><h2 class="rgb">Tout ce qui<br><em>rebondit.</em></h2><p class="mono sub">Formes, typographies et caméras en mouvement.</p></div>
-      <div class="cap" style="--i:2"><p class="mono">[ 03 · Graphisme ]</p><h2 class="rgb">Vu d'en<br><em>haut.</em></h2><p class="mono sub">Des lignes claires, une composition lisible.</p></div>
-      <p class="jeu-score mono" id="jeuScore">Jeu 01 / 03</p>
-    </div>
-  </section>
-
   <section class="tapes" id="projets" aria-labelledby="t-proj" data-ch="Projets">
     <div class="tapes-pin">
       <div class="tapes-head">
@@ -88,21 +79,39 @@
     </div>
   </section>
 
+  <section class="univers" id="univers" aria-labelledby="t-univ" data-ch="Univers">
+    <div class="univ-pin">
+      <h2 class="section-label univ-label" id="t-univ">[ Univers ]</h2>
+      <div class="cap r" style="--i:0"><p class="mono">[ Chaîne 01 · Dehors ]</p><h3 class="rgb">Prendre<br><em>le temps.</em></h3><p class="mono sub">Un lac, le vent dans l'herbe, les oiseaux au téléobjectif. C'est là que je regarde la lumière.</p></div>
+      <div class="cap" style="--i:1"><p class="mono">[ Chaîne 02 · Chez moi ]</p><h3 class="rgb">Là où tout<br><em>se monte.</em></h3><p class="mono sub">Le bureau, la caméra, les cassettes, et le chat qui surveille la timeline.</p></div>
+      <div class="cap" style="--i:2"><p class="mono">[ Chaîne 03 · Le court ]</p><h3 class="rgb">Le sens<br><em>du timing.</em></h3><p class="mono sub">Le tennis, mon sport : frapper au bon moment, comme couper au bon moment.</p></div>
+      <p class="univ-ch mono" id="univCh">Chaîne 01 / 03</p>
+    </div>
+  </section>
+
   <section class="profile" id="apropos" aria-labelledby="t-about" data-ch="Profil">
     <div class="wrap">
       <h2 class="section-label" id="t-about" style="text-align:center">[ Profil ]</h2>
       <p class="statement fx-lens rgb" id="accroche">Je fabrique des images qui prennent leur temps.</p>
     </div>
-    <div class="bio-stage">
-      <div class="bio-pin"><figure class="bio-photo"><img src="media/portrait.webp" alt="Portrait de Dylan Boulaire" width="720" height="960" loading="lazy"><figcaption class="mono"><span class="rec">Rec</span><span>Dylan Boulaire</span></figcaption></figure></div>
-      <p class="bio-text rgb" id="bio">En alternance et en première année à Sup de Pub Bordeaux, je passe de la caméra à la timeline puis à la mise en page.</p>
-    </div>
-    <div class="wrap">
-      <p class="dispo mono" id="dispo"></p>
+    <div class="wrap profile-main">
+      <div class="portrait-stage">
+        <button class="vhs3d" id="portrait" aria-label="Retourner la cassette du portrait">
+          <span class="face front"><span class="tape-top mono"><b></b><span>Home video</span><span>VHS</span></span><span class="photo"><img src="media/portrait.webp" alt="Portrait de Dylan Boulaire" width="720" height="960" loading="lazy"></span><span class="big">Dylan<br><em>Boulaire</em></span></span>
+          <span class="face back"><span class="big">Bande<br><em>annonce</em></span><span class="mono back-txt">Direction artistique · Montage · Motion · Graphisme · Photo</span><span class="mono back-txt">Version originale française · Tourné à Bordeaux et en Bretagne · Tous publics</span></span>
+          <span class="side r">Dylan Boulaire · Home Video</span>
+          <span class="side l">Direction artistique · Montage</span>
+        </button>
+        <p class="mono vhs-hint">[ Cliquer pour retourner ]</p>
+      </div>
+      <div class="profile-text">
+        <p class="bio-text" id="bio">En alternance, directeur artistique chez Inu Studio.</p>
+        <p class="dispo mono" id="dispo"></p>
       <div class="profile-grid mono">
         <div class="col"><h3>[ Parcours ]</h3><ul id="parcours"></ul><h3>[ Matériel ]</h3><ul id="gear"></ul></div>
         <div class="col"><h3>[ Logiciels ]</h3><ul id="soft"></ul></div>
         <div class="col"><h3>[ Liens ]</h3><ul id="liens"></ul></div>
+      </div>
       </div>
     </div>
   </section>
@@ -132,7 +141,7 @@
 <div class="reel-modal" id="reelModal" role="dialog" aria-label="Bande démo"><video id="reelFull" src="media/reel.mp4" controls playsinline preload="none"></video><button id="reelX">[ Fermer ]</button></div>
 <div class="switch" id="switch" aria-hidden="true"></div>
 
-<div class="c-ring" id="cRing" aria-hidden="true"></div><div class="c-label" id="cLabel" aria-hidden="true"></div>
+<div class="c-label" id="cLabel" aria-hidden="true"></div>
 <canvas id="court" aria-hidden="true"></canvas><div class="score" id="score" role="status"></div>
 
 <noscript><p style="position:relative;z-index:3;padding:120px 40px">Ce portfolio utilise JavaScript pour afficher les projets. Contact : boulairedylan@gmail.com</p></noscript>
