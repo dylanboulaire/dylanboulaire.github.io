@@ -20,7 +20,7 @@ content:
           - name: categorie
             label: Catégorie
             type: select
-            options: { values: [Vidéo, Motion, Graphisme, Communication, Photo] }
+            options: { values: [Alternance, Vidéo, Motion, Graphisme, Communication, Photo] }
           - { name: role, label: Mon rôle, type: string }
           - { name: client, label: Client, type: string }
           - { name: annee, label: Année, type: string }

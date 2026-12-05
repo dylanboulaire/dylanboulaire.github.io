@@ -11,7 +11,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
-const COLORS = { 'Vidéo': '#e0505f', 'Motion': '#a99bff', 'Graphisme': '#e2bd62', 'Communication': '#62c2d4', 'Photo': '#86c48f' };
+const COLORS = { 'Alternance': '#f08a6c', 'Vidéo': '#e0505f', 'Motion': '#a99bff', 'Graphisme': '#e2bd62', 'Communication': '#62c2d4', 'Photo': '#86c48f' };
 const BASE_TITLE = document.title;
 
 let projets = [], view = [], filtre = 'Tout', site = {};

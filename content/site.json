@@ -1,10 +1,10 @@
 {
   "nom": "Dylan Boulaire",
-  "metier": "Monteur vidéo, motion designer et graphiste",
+  "metier": "Directeur artistique en alternance, monteur vidéo et motion designer",
   "ville": "Bordeaux",
   "accroche": "Je fabrique des images qui prennent leur temps.",
-  "bio": "En alternance et en première année à Sup de Pub Bordeaux, je passe de la caméra à la timeline puis à la mise en page. Passé par le BUT MMI de l'IUT de Lannion et par deux stages en communication, chez Kernae et Scobat, j'aime raconter une structure en quelques secondes d'image. En dehors des projets, je photographie les oiseaux au téléobjectif.",
-  "disponibilite": "En alternance · Sup de Pub Bordeaux · ouvert aux projets freelance",
+  "bio": "Directeur artistique en alternance chez Inu Studio, en première année d'audiovisuel à Sup de Pub Bordeaux. Avec ma tutrice, je pense et je produis la communication de marques bordelaises comme EVA Bordeaux-Bègles et Birds Finance, de la caméra à la timeline puis à la mise en page. Passé par le BUT MMI de l'IUT de Lannion et par deux stages en communication, j'aime raconter une structure en quelques secondes d'image. En dehors des projets, je photographie les oiseaux au téléobjectif.",
+  "disponibilite": "Directeur artistique en alternance · Inu Studio · ouvert aux projets freelance",
   "email": "boulairedylan@gmail.com",
   "linkedin": "https://www.linkedin.com/in/dylan-boulaire/",
   "cv": "media/docs/cv-dylan-boulaire.pdf",
@@ -29,8 +29,12 @@
   ],
   "parcours": [
     {
+      "nom": "Inu Studio",
+      "detail": "Directeur artistique, alternance"
+    },
+    {
       "nom": "Sup de Pub Bordeaux",
-      "detail": "1re année, en alternance"
+      "detail": "Audiovisuel, 1re année"
     },
     {
       "nom": "BUT MMI",

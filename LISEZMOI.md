@@ -33,3 +33,7 @@ La galerie se remplit toute seule avec la couverture et les images de chaque pro
 
 ## Easter egg
 Trois clics rapides sur le logo, ou taper « ace » au clavier.
+
+## Projets d'alternance (Inu Studio)
+Choisis la catégorie « Alternance » quand tu ajoutes un projet : il apparaît en cassette corail, avec un filtre « Alternance » dédié, et ses images rejoignent le globe.
+Conseil : un projet par client (EVA Bordeaux-Bègles, Birds Finance…), rôle « Directeur artistique (alternance) », client = le nom de la marque, puis tes visuels et vidéos dans les médias.
