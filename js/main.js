@@ -31,7 +31,9 @@ function scrollToY(top, smooth = true) {
   const boot = $('.boot');
   if (!boot || reduce) { root.classList.add('booted'); boot?.remove(); document.dispatchEvent(new CustomEvent('boot-done')); return; }
   boot.classList.add('js');
-  const pct = $('#bootPct'), tc = $('#bootTc'), t0 = performance.now();
+  const pct = $('#bootPct'), tc = $('#bootTc'), num = $('#bootNum'), leader = $('#leader'), t0 = performance.now();
+  const LEAD = 2000;  // le décompte dure au moins 2 s : cinq images, une par chiffre
+  let lastN = 5;
   let real = 0.08, shown = 0, done = false, fonts = false, ready = false;
   document.fonts?.ready.then(() => { fonts = true; real = Math.max(real, 0.25); });
   document.addEventListener('boot-progress', e => { real = Math.max(real, e.detail); });
@@ -41,11 +43,15 @@ function scrollToY(top, smooth = true) {
     const el = performance.now() - t0;
     const creep = Math.min(0.92, real + (1 - Math.exp(-el / 2500)) * 0.18);
     shown += ((ready && fonts ? 1 : Math.max(real, creep)) - shown) * 0.12;
-    boot.style.setProperty('--p', shown.toFixed(3));
-    pct.textContent = String(Math.round(shown * 100)).padStart(3, '0') + ' %';
+    const lp = Math.min(shown, el / LEAD);
+    boot.style.setProperty('--p', lp.toFixed(3));
+    const n = Math.max(1, 5 - Math.floor(lp * 5));
+    leader.style.setProperty('--s', (lp * 5 - Math.floor(lp * 5)).toFixed(3));
+    if (n !== lastN) { lastN = n; num.textContent = n; }
+    pct.textContent = String(Math.round(lp * 100)).padStart(3, '0') + ' %';
     const f = Math.floor(el / 40);
     tc.textContent = `00:00:${p2(Math.floor(f / 25) % 60)}:${p2(f % 25)}`;
-    if (!done && ready && fonts && shown > 0.985 && el > 900) { done = true; finish(); return; }
+    if (!done && ready && fonts && shown > 0.985 && el > LEAD) { done = true; leader.classList.add('end'); setTimeout(finish, 520); return; }
     requestAnimationFrame(step);
   }
   function finish() {

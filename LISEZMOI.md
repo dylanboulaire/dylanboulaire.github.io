@@ -46,3 +46,13 @@ Si elle tombe, un clic pour resservir ; le record est gardé dans le navigateur.
 ## Projets d'alternance (Inu Studio)
 Choisis la catégorie « Alternance » quand tu ajoutes un projet : il apparaît en cassette corail, avec un filtre « Alternance » dédié, et ses images rejoignent le globe.
 Conseil : un projet par client (EVA Bordeaux-Bègles, Birds Finance…), rôle « Directeur artistique (alternance) », client = le nom de la marque, puis tes visuels et vidéos dans les médias.
+
+## Style graphique des décors (à choisir)
+
+Les décors 3D passent par un filtre de style (`js/style.js`). Le logo et les images de la galerie restent nets par-dessus.
+Pour essayer un style, ajouter à l'adresse : `?style=anime`, `?style=aquarelle`, `?style=pixel` ou `?style=brut` (sans filtre).
+Le style par défaut se règle dans `js/stage.js` (aujourd'hui : anime).
+
+## Écran de chargement
+
+Amorce de film : décompte 5 → 1 avec balayage circulaire (au moins 2 s), puis le logo apparaît et le moniteur s'allume.

@@ -191,11 +191,199 @@ export function buildLac(night, small) {
     g.add(b); birds.push(b);
   }
 
+
+  /* ---------- Ciel : soleil bas (lune la nuit), nuages peints, montagnes enneigées, brume ---------- */
+  const vtx = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }';
+  const NOISE = `
+    float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h2(i), h2(i+vec2(1,0)), f.x), mix(h2(i+vec2(0,1)), h2(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++){ v += a*n2(p); p *= 2.07; a *= .5; } return v; }`;
+  /* dôme de ciel : le ciel ne dépend plus du fond de page, il se voit aussi depuis la chambre */
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(5200, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: { uNight: night },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform float uNight; varying vec3 vP;
+      void main(){
+        float h = clamp((normalize(vP).y + .02) * 2.4, 0., 1.);
+        vec3 aube = mix(vec3(.95, .89, .97), vec3(.6, .74, .93), pow(h, .7));
+        vec3 nuit = mix(vec3(.11), vec3(.0), pow(h, .6));
+        gl_FragColor = vec4(mix(aube, nuit, uNight), 1.);
+      }`
+  }));
+  skyDome.renderOrder = -10; skyDome.frustumCulled = false; g.add(skyDome);
+  const SUN = new THREE.Vector3(-700, WATER + 330, -3300);
+  const sunMesh = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uNight: night },
+    vertexShader: vtx,
+    fragmentShader: `uniform float uNight; varying vec2 vUv;
+      void main(){
+        float d = length(vUv - .5) * 2.;
+        float disc = smoothstep(.15, .14, d), glow = pow(max(0., 1. - d), 3.);
+        vec3 aube = mix(vec3(1., .78, .62), vec3(1., .97, .9), disc);
+        vec3 nuit = vec3(.92);
+        float a = mix(disc + glow * .55, disc * .95 + glow * .12, uNight);
+        gl_FragColor = vec4(mix(aube, nuit, uNight), a);
+      }`
+  }));
+  sunMesh.position.copy(SUN); sunMesh.renderOrder = 0.5; g.add(sunMesh);
+
+  const cloudMat = seed => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uNight: night, uTime: time, uSeed: { value: seed } },
+    vertexShader: vtx,
+    fragmentShader: `uniform float uNight, uTime, uSeed; varying vec2 vUv;${NOISE}
+      void main(){
+        vec2 p = vUv * vec2(3., 1.2) + vec2(uSeed * 13. + uTime * .006, uSeed * 7.);
+        float shape = fbm(p) - .38 - pow(abs(vUv.x - .5) * 2., 2.) * .45 - pow(abs(vUv.y - .45) * 2., 2.) * .55;
+        float a = smoothstep(0., .12, shape);
+        float lit = smoothstep(.0, .3, fbm(p + vec2(.0, .25)) - .3 + vUv.y * .3);
+        vec3 aube = mix(vec3(.78, .74, .95), vec3(1., .95, .97), lit);
+        aube = mix(aube, vec3(1., .86, .8), smoothstep(.6, 1., vUv.y) * .4);
+        vec3 nuit = mix(vec3(.08), vec3(.2), lit);
+        gl_FragColor = vec4(mix(aube, nuit, uNight), a * mix(.9, .5, uNight));
+      }`
+  });
+  const clouds = [];
+  [[-2200, 980, -3150, 2600, 0.1], [900, 820, -3050, 2300, 0.47], [2600, 1150, -3200, 2000, 0.83], [-500, 1350, -3250, 1800, 0.29]].forEach(([x, y, z, w, sd]) => {
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.36), cloudMat(sd));
+    c.position.set(x, WATER + y, z); c.renderOrder = 0.6; c.userData.x0 = x; g.add(c); clouds.push(c);
+  });
+
+  const peaks = new THREE.Mesh(new THREE.PlaneGeometry(10000, 1500), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uNight: night },
+    vertexShader: vtx,
+    fragmentShader: `uniform float uNight; varying vec2 vUv;${NOISE}
+      void main(){
+        float x = vUv.x * 9.;
+        float ridge = .38 + .3 * (1. - abs(fract(x * .5) * 2. - 1.)) * (.6 + .4 * n2(vec2(floor(x * .5), 1.))) + .05 * fbm(vec2(x * 3., 0.));
+        if (vUv.y > ridge) discard;
+        float snow = smoothstep(ridge - .09, ridge - .05, vUv.y + fbm(vec2(x * 6., vUv.y * 9.)) * .05);
+        vec3 aube = mix(vec3(.66, .66, .9), vec3(.97, .95, 1.), snow);
+        aube = mix(aube, vec3(.82, .82, .96), (1. - vUv.y) * .7);
+        vec3 nuit = mix(vec3(.06), vec3(.3), snow);
+        gl_FragColor = vec4(mix(aube, nuit, uNight), smoothstep(0., .3, vUv.y) * .9);
+      }`
+  }));
+  peaks.position.set(0, WATER + 640, -3000); peaks.renderOrder = 1; g.add(peaks);
+
+  const mist = new THREE.Mesh(new THREE.PlaneGeometry(10000, 420), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uNight: night, uTime: time },
+    vertexShader: vtx,
+    fragmentShader: `uniform float uNight, uTime; varying vec2 vUv;${NOISE}
+      void main(){
+        float a = smoothstep(0., .35, vUv.y) * smoothstep(1., .3, vUv.y) * (.55 + .45 * fbm(vec2(vUv.x * 14. + uTime * .02, vUv.y * 3.)));
+        gl_FragColor = vec4(mix(vec3(.96, .9, .98), vec3(.12), uNight), a * mix(.75, .35, uNight));
+      }`
+  }));
+  mist.position.set(0, WATER + 90, -1700); mist.renderOrder = 5.5; g.add(mist);
+
+  /* reflet du soleil sur l'eau : une traînée de paillettes qui vient vers nous */
+  const glint = new THREE.Mesh(new THREE.PlaneGeometry(700, 4000), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, uniforms: { uNight: night, uTime: time },
+    vertexShader: 'varying vec2 vUv; varying vec3 vP; void main(){ vUv = uv; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform float uNight, uTime; varying vec2 vUv; varying vec3 vP;${NOISE}
+      void main(){
+        float w = 1. - abs(vUv.x - .5) * 2.;
+        w *= mix(.25, 1., vUv.y);
+        float spark = smoothstep(.62, .9, n2(vec2(vP.x * .05, vP.y * .02 + uTime * 1.2)) * n2(vec2(vP.x * .013 - uTime * .3, vP.y * .07)) * 2.2);
+        float a = pow(max(w, 0.), 1.6) * (spark * .9 + .08) * smoothstep(0., .25, vUv.y);
+        gl_FragColor = vec4(mix(vec3(1., .93, .8), vec3(.95), uNight), a * mix(1., .6, uNight));
+      }`
+  }));
+  glint.rotation.x = -Math.PI / 2; glint.position.set(SUN.x * 0.5, WATER + 1, -1300); glint.rotation.z = 0.16; glint.renderOrder = 2.6; g.add(glint);
+
+  /* ---------- Le ponton en bois, avec sa lanterne ---------- */
+  const woodA = new THREE.MeshLambertMaterial({ color: '#b48a6e' }), woodB = new THREE.MeshLambertMaterial({ color: '#8b6a5a' });
+  const pier = new THREE.Group(); pier.position.set(1050, WATER, -760); pier.rotation.y = 0.55; g.add(pier);
+  for (let z = 980; z > -320; z -= 34) {
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(150 + Math.random() * 8, 8, 28), Math.random() < 0.5 ? woodA : woodB);
+    pl.position.set((Math.random() - 0.5) * 4, 26, z); pl.rotation.y = (Math.random() - 0.5) * 0.03; pier.add(pl);
+  }
+  for (let z = 940; z > -330; z -= 180) [-70, 70].forEach(x => {
+    const po = new THREE.Mesh(new THREE.CylinderGeometry(8, 9, 110, 8), woodB); po.position.set(x, -20, z); pier.add(po);
+  });
+  [-72, 72].forEach(x => { const r = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 1300), woodB); r.position.set(x, 18, 330); pier.add(r); });
+  const lPost = new THREE.Mesh(new THREE.CylinderGeometry(5, 6, 160, 8), woodB); lPost.position.set(62, 105, -300); pier.add(lPost);
+  const lantern = new THREE.Mesh(new THREE.SphereGeometry(13, 12, 10), new THREE.MeshBasicMaterial({ color: '#ffe0a8' })); lantern.position.set(62, 192, -300); pier.add(lantern);
+  const lanternGlow = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: night },
+    vertexShader: vtx,
+    fragmentShader: `uniform float uNight; varying vec2 vUv; void main(){ float d = length(vUv - .5) * 2.; float a = pow(max(0., 1. - d), 2.5) * mix(.25, .9, uNight); gl_FragColor = vec4(vec3(1., .82, .55) * a, 1.); }`
+  }));
+  lanternGlow.position.set(62, 192, -300); pier.add(lanternGlow);
+  // un petit bateau amarré
+  const hullShape = new THREE.Shape(); hullShape.moveTo(-110, 0); hullShape.quadraticCurveTo(0, -60, 110, 0); hullShape.lineTo(-110, 0);
+  const hull = new THREE.Mesh(new THREE.ExtrudeGeometry(hullShape, { depth: 70, bevelEnabled: true, bevelSize: 6, bevelThickness: 6, bevelSegments: 2 }), new THREE.MeshLambertMaterial({ color: '#f1ecfb' }));
+  hull.rotation.y = Math.PI / 2; hull.position.set(-150, 16, -60); pier.add(hull);
+  const hullBand = new THREE.Mesh(new THREE.BoxGeometry(70, 6, 220), new THREE.MeshLambertMaterial({ color: '#e0505f' })); hullBand.position.set(-185, 12, -60); pier.add(hullBand);
+  const lakeMats = [woodA, woodB, hull.material, hullBand.material];
+  const lakeCols = lakeMats.map(m => m.color.clone());
+
+  /* ---------- Rochers, nénuphars, roseaux ---------- */
+  const rockM = new THREE.MeshLambertMaterial({ color: '#9a93c4', flatShading: true }); lakeMats.push(rockM); lakeCols.push(rockM.color.clone());
+  [[-260, 400, 70], [-180, 430, 40], [180, 395, 55], [1300, 420, 90], [-1500, 410, 80], [-1420, 440, 45]].forEach(([x, z, r]) => {
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockM); rk.position.set(x, WATER + r * 0.2, z); rk.scale.set(1.3, 0.55, 1); rk.rotation.y = x; g.add(rk);
+  });
+  const padM = new THREE.MeshLambertMaterial({ color: '#7fb38a', side: THREE.DoubleSide }); lakeMats.push(padM); lakeCols.push(padM.color.clone());
+  for (let i = 0; i < 14; i++) {
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(16 + Math.random() * 14, 18, 0.3, 5.9), padM);
+    pad.rotation.x = -Math.PI / 2; pad.rotation.z = Math.random() * 6; pad.position.set(-600 + Math.random() * 700, WATER + 2, 150 + Math.random() * 200); pad.renderOrder = 3; g.add(pad);
+  }
+  const reed = new THREE.BufferGeometry();
+  reed.setAttribute('position', new THREE.Float32BufferAttribute([-1.6, 0, 0, 1.6, 0, 0, 0, 1, 0], 3));
+  const RN = small ? 260 : 600;
+  const reeds = new THREE.InstancedMesh(reed, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uNight: night, uTime: time },
+    vertexShader: `uniform float uTime; varying float vH;
+      void main(){
+        vec4 base = instanceMatrix * vec4(0., 0., 0., 1.);
+        float h = instanceMatrix[1][1];
+        vec3 p = position; p.y *= h;
+        float sway = sin(uTime * .9 + base.x * .01) * .6 + sin(uTime * 2.1 + base.z * .03) * .25;
+        p.x += position.y * position.y * sway * 18.;
+        vH = position.y;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(base.xyz + p, 1.);
+      }`,
+    fragmentShader: `uniform float uNight; varying float vH;
+      void main(){ vec3 aube = mix(vec3(.33, .45, .42), vec3(.7, .76, .55), vH); vec3 nuit = mix(vec3(.05), vec3(.4), vH);
+        gl_FragColor = vec4(mix(aube, nuit, uNight), 1.); }`
+  }), RN);
+  const headsP = [];
+  const m4r = new THREE.Matrix4();
+  for (let i = 0; i < RN; i++) {
+    const clump = i % 3 === 0 ? -1050 : i % 3 === 1 ? 1250 : 1750;
+    const x = clump + (Math.random() - 0.5) * 380, z = 330 + Math.random() * 120, h = 90 + Math.random() * 120;
+    m4r.makeScale(1, h, 1); m4r.setPosition(x, WATER, z); reeds.setMatrixAt(i, m4r);
+    if (i % 4 === 0) headsP.push(x, WATER + h * 0.85, z);
+  }
+  reeds.frustumCulled = false; reeds.renderOrder = 6.5; g.add(reeds);
+  const heads = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(headsP, 3)), new THREE.PointsMaterial({ color: '#6b4f45', size: 9, sizeAttenuation: true }));
+  heads.renderOrder = 6.6; g.add(heads);
+
+  /* ---------- Lucioles, la nuit ---------- */
+  const FF = 90, ffp = [], ffs = [];
+  for (let i = 0; i < FF; i++) { ffp.push((Math.random() - 0.5) * 2600, WATER + 40 + Math.random() * 260, 300 + Math.random() * 1000); ffs.push(Math.random()); }
+  const ffGeo = new THREE.BufferGeometry();
+  ffGeo.setAttribute('position', new THREE.Float32BufferAttribute(ffp, 3)); ffGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(ffs, 1));
+  const flies = new THREE.Points(ffGeo, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: night, uTime: time },
+    vertexShader: `attribute float aSeed; uniform float uTime; varying float vA;
+      void main(){ vec3 p = position; p.x += sin(uTime * .4 + aSeed * 50.) * 60.; p.y += sin(uTime * .7 + aSeed * 20.) * 30.; p.z += cos(uTime * .3 + aSeed * 9.) * 40.;
+        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(5000. / -mv.z, 2., 18.);
+        vA = pow(.5 + .5 * sin(uTime * 2. + aSeed * 40.), 3.); }`,
+    fragmentShader: `uniform float uNight; varying float vA;
+      void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; float a = pow(1. - d * 2., 2.) * vA * uNight;
+        gl_FragColor = vec4(vec3(1., .95, .7) * a, 1.); }`
+  }));
+  flies.frustumCulled = false; flies.renderOrder = 9; g.add(flies);
+
   let pxH = 500;
   function update(t, nv, pixelsH) {
     time.value = t;
     if (pixelsH !== pxH) { pxH = pixelsH; leaves.material.uniforms.uPxH.value = petals.material.uniforms.uPxH.value = pxH; }
     birdMat.color.set(nv > 0.5 ? '#d8d8d8' : '#2b3566');
+    lakeMats.forEach((m, i) => { const gr = lakeCols[i].r * .3 + lakeCols[i].g * .59 + lakeCols[i].b * .11; m.color.copy(lakeCols[i]).lerp(new THREE.Color(gr * .25, gr * .25, gr * .25), nv); });
+    clouds.forEach(c => { c.position.x = c.userData.x0 + Math.sin(t * .02 + c.userData.x0) * 120; });
+    heads.material.color.set(nv > 0.5 ? '#555555' : '#6b4f45');
     bark.color.set(nv > 0.5 ? '#1b1b1b' : '#4a3f63');
     birds.forEach(b => {
       const u = b.userData;

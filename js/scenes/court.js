@@ -94,10 +94,70 @@ export function buildCourt(night) {
   court.add(ball, shadow);
 
 
+
+  /* ---------- Autour du court : grillage, arbres, chaise d'arbitre, bancs, projecteurs ---------- */
+  const deco = new THREE.Group(); court.add(deco);
+  /* le court a sa propre lumière : celle de la chambre est éteinte quand on n'y est pas */
+  const cHemi = new THREE.HemisphereLight('#e9e3ff', '#7c74a8', 1.6); deco.add(cHemi);
+  const cSun = new THREE.DirectionalLight('#fff4e6', 1.4); cSun.position.set(-900, 1600, 700); deco.add(cSun); deco.add(cSun.target);
+  const decoMats = [];
+  const L = (aube, nuit, o = {}) => { const m = new THREE.MeshLambertMaterial({ color: aube, transparent: true, ...o }); decoMats.push({ m, a: new THREE.Color(aube), n: new THREE.Color(nuit) }); return m; };
+  const FX = COURT_W + 200, FZ = COURT_L + 260, FH = 300;
+  const postM = L('#4b4f7a', '#9a9a9a'), whiteM = L('#f6f2fb', '#cfcfcf'), treeA = L('#7fb38a', '#4a4a4a', { flatShading: true }), treeB = L('#a99bd9', '#5e5e5e', { flatShading: true }), trunkM = L('#6b5a74', '#3a3a3a');
+  const fenceMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: cU,
+    vertexShader: 'varying vec2 vP; varying float vY; void main(){ vP = position.xy; vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    fragmentShader: `uniform float uNight, uAlpha, uDraw; varying vec2 vP; varying float vY;
+      void main(){
+        vec2 q = vec2(vP.x + vP.y, vP.x - vP.y) / 22.;
+        vec2 f = abs(fract(q) - .5);
+        float wire = smoothstep(.06, .0, min(f.x, f.y));
+        float screen = step(vY, .42);
+        vec3 c = mix(mix(vec3(.3, .33, .55), vec3(.85), uNight), mix(vec3(.55, .5, .85), vec3(.25), uNight), screen);
+        float a = max(wire * .55, screen * .82) * uAlpha * smoothstep(.7, 1., uDraw);
+        gl_FragColor = vec4(c, a);
+      }`
+  });
+  const fenceSide = (len, x, z, ry) => {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(len, FH), fenceMat); f.position.set(x, FH / 2, z); f.rotation.y = ry; f.renderOrder = 2; deco.add(f);
+    for (let k = -len / 2; k <= len / 2 + 1; k += 260) { const po = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, FH + 10, 8), postM); po.position.set(x + Math.cos(ry) * k, FH / 2, z - Math.sin(ry) * k); deco.add(po); }
+  };
+  fenceSide(FX * 2, 0, -FZ, 0); fenceSide(FX * 2, 0, FZ, 0); fenceSide(FZ * 2, -FX, 0, Math.PI / 2); fenceSide(FZ * 2, FX, 0, Math.PI / 2);
+  // le terrain autour : une pelouse, pour que le court ne flotte plus dans le vide
+  const lawnS = new THREE.Shape().absarc(0, 0, 2600, 0, Math.PI * 2);
+  lawnS.holes.push(new THREE.Path().moveTo(-FX, -FZ).lineTo(FX, -FZ).lineTo(FX, FZ).lineTo(-FX, FZ).lineTo(-FX, -FZ));
+  const lawn = new THREE.Mesh(new THREE.ShapeGeometry(lawnS, 48), L('#cfe8c4', '#2a2a2a'));
+  lawn.rotation.x = -Math.PI / 2; lawn.position.y = -4; deco.add(lawn);
+  // chaise d'arbitre
+  const chair = new THREE.Group(); chair.position.set(NET_W + 70, 0, 0); deco.add(chair);
+  [[-22, -22], [22, -22], [-22, 22], [22, 22]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 170, 6), whiteM); l.position.set(x, 85, z); chair.add(l); });
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(56, 8, 56), postM); seat.position.y = 172; chair.add(seat);
+  const sBack = new THREE.Mesh(new THREE.BoxGeometry(8, 50, 56), postM); sBack.position.set(26, 200, 0); chair.add(sBack);
+  // bancs
+  [-1, 1].forEach(sd => { const b = new THREE.Mesh(new THREE.BoxGeometry(30, 10, 160), whiteM); b.position.set(-(NET_W + 80), 40, sd * 140); deco.add(b);
+    const bb = new THREE.Mesh(new THREE.BoxGeometry(6, 40, 160), whiteM); bb.position.set(-(NET_W + 98), 64, sd * 140); deco.add(bb);
+    [-60, 60].forEach(z => { const l = new THREE.Mesh(new THREE.BoxGeometry(24, 36, 6), postM); l.position.set(-(NET_W + 80), 18, sd * 140 + z); deco.add(l); }); });
+  // projecteurs aux quatre coins
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(6, 9, 620, 8), postM); p.position.set(sx * (FX + 40), 310, sz * (FZ + 40)); deco.add(p);
+    const h = new THREE.Mesh(new THREE.BoxGeometry(70, 40, 30), whiteM); h.position.set(sx * (FX + 30), 625, sz * (FZ + 30)); h.lookAt(0, 0, 0); deco.add(h);
+  });
+  // arbres en boules, autour
+  for (let i = 0; i < 26; i++) {
+    const a = i / 26 * 6.283 + Math.random() * 0.15, rx = FX + 220 + Math.random() * 380, rz = FZ + 200 + Math.random() * 380;
+    const x = Math.cos(a) * rx, z = Math.sin(a) * rz, s = 0.7 + Math.random() * 0.7;
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(9 * s, 13 * s, 160 * s, 6), trunkM); tr.position.set(x, 80 * s, z); deco.add(tr);
+    const c = new THREE.Mesh(new THREE.IcosahedronGeometry(95 * s, 1), i % 3 ? treeA : treeB); c.position.set(x, 210 * s, z); c.scale.y = 1.15; deco.add(c);
+    if (i % 2) { const c2 = new THREE.Mesh(new THREE.IcosahedronGeometry(65 * s, 1), i % 3 ? treeA : treeB); c2.position.set(x + 50 * s, 160 * s, z + 20 * s); deco.add(c2); }
+  }
+  let decoN = -1;
+
   let ballT = 0;
   const ballFrom = new THREE.Vector3(-120, 0, -600), ballTo = new THREE.Vector3(140, 0, 600);
   function update(dt, draw, nv, reduce) {
     cU.uDraw.value = draw;
+    const dv = Math.max(0, Math.min(1, (draw - 0.6) / 0.4));
+    if (Math.abs(nv - decoN) > 0.002 || dv < 1) { decoN = nv; decoMats.forEach(({ m, a, n }) => { m.color.copy(a).lerp(n, nv); m.opacity = dv; }); }
     ballT += dt / 1.5;
     if (ballT >= 1) { ballT = 0; ballFrom.copy(ballTo); ballTo.set((Math.random() - 0.5) * 420, 0, ballFrom.z > 0 ? -600 : 600); }
     const t = reduce ? 0.5 : ballT, land = 0.76;

@@ -8,6 +8,10 @@ import * as THREE from 'three';
 import { buildCourt } from './scenes/court.js';
 import { buildLac, WATER } from './scenes/lac.js';
 import { buildChambre, WINDOW, SCREEN } from './scenes/chambre.js';
+import { createStyle, STYLES } from './style.js';
+
+/* Les couleurs sont données telles qu'on veut les voir à l'écran : pas de conversion de couleurs automatique */
+THREE.ColorManagement.enabled = false;
 
 const root = document.documentElement;
 const canvas = document.getElementById('stage');
@@ -33,6 +37,14 @@ async function start() {
   let pr = maxPR;
   renderer.setPixelRatio(pr);
   renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  /* ombres douces dans la chambre : calculées une seule fois, le décor ne bouge pas */
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  /* style des décors : ?style=anime | aquarelle | pixel | brut dans l'adresse pour comparer */
+  const look = createStyle(renderer, small);
+  const qs = new URLSearchParams(location.search).get('style');
+  look.style = STYLES.includes(qs) ? STYLES.indexOf(qs) : 1;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 8, 16000);
   const night = { value: root.dataset.mode === 'nuit' ? 1 : 0 };
@@ -131,7 +143,7 @@ async function start() {
   // depthTest coupé : le logo reste lisible même quand il passe la fenêtre ou survole le bureau
   const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: pU, vertexShader, fragmentShader });
   const logo = new THREE.Points(geo, pMat);
-  logo.frustumCulled = false; logo.renderOrder = 10;
+  logo.frustumCulled = false; logo.renderOrder = 10; logo.layers.set(1);
   logo.scale.setScalar(0.5);
   const logoPivot = new THREE.Group();
   logoPivot.rotation.order = 'YXZ';
@@ -157,13 +169,17 @@ async function start() {
   scene.add(globe);
   const tiles = [];
   const GR = 820;
-  const tileGeo = new THREE.PlaneGeometry(1, 1);
+  const tileGeo = new THREE.PlaneGeometry(1, 1, 10, 10);
   const tileVert = `
-    uniform vec3 uOut;
+    uniform vec2 uSize; uniform float uR;
     varying vec2 vUv; varying float vF;
     void main(){
-      vec4 wp = modelMatrix * vec4(position, 1.);
-      vF = dot(uOut, normalize(cameraPosition - wp.xyz));
+      vec3 p = position;
+      vec2 q = p.xy * uSize;
+      p.z -= dot(q, q) / (2. * uR);          // chaque image épouse la courbe de la sphère
+      vec4 wp = modelMatrix * vec4(p, 1.);
+      vec3 wn = normalize(mat3(modelMatrix) * vec3(0., 0., 1.));
+      vF = dot(wn, normalize(cameraPosition - wp.xyz));
       vUv = uv;
       gl_Position = projectionMatrix * viewMatrix * wp;
     }`;
@@ -192,19 +208,19 @@ async function start() {
     const dest = V(Math.cos(th) * rr * GR, yy * GR * 0.92, Math.sin(th) * rr * GR);
     const u = {
       uTex: { value: null }, uHas: { value: 0 }, uNight: night, uHover: { value: 0 }, uAlpha: { value: 1 },
-      uImgA: { value: 1.33 }, uPlA: { value: 1.33 }, uOut: { value: V(0, 0, 1) },
+      uImgA: { value: 1.33 }, uPlA: { value: 1.33 }, uSize: { value: new THREE.Vector2(200, 150) }, uR: { value: GR },
       uTint: { value: new THREE.Color().setHSL(0.68 + Math.random() * 0.08, 0.5, 0.75) }
     };
     const m = new THREE.Mesh(tileGeo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: tileVert, fragmentShader: tileFrag, transparent: true, depthWrite: false }));
     m.userData = { dest, pic, u, w: 200, h: 150, hover: 0, delay: (i % 12) / 12 * 0.35, front: 0 };
-    m.visible = false;
+    m.visible = false; m.layers.set(1);
     globe.add(m); tiles.push(m);
   }
   function sizeTile(m, aspect) {
     const a = clamp(aspect, 0.62, 1.8), area = small ? 34000 : 40000;
     const w = Math.sqrt(area * a), h = w / a;
     Object.assign(m.userData, { w, h });
-    m.userData.u.uPlA.value = a; m.userData.u.uImgA.value = aspect;
+    m.userData.u.uSize.value.set(w, h); m.userData.u.uPlA.value = a; m.userData.u.uImgA.value = aspect;
   }
   tiles.forEach(m => sizeTile(m, 1.33));
   let texturesAsked = false;
@@ -219,7 +235,7 @@ async function start() {
         cv.width = Math.round(im.naturalWidth * s); cv.height = Math.round(im.naturalHeight * s);
         cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
         const t = new THREE.CanvasTexture(cv);
-        t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxA; t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.anisotropy = maxA; t.minFilter = THREE.LinearMipmapLinearFilter;
         tiles.forEach(m => { if (m.userData.pic.src === src) { m.userData.u.uTex.value = t; m.userData.u.uHas.value = 1; sizeTile(m, im.naturalWidth / im.naturalHeight); } });
       }).catch(() => {});
     });
@@ -328,6 +344,7 @@ async function start() {
   /* ---------- Souris ---------- */
   const ndc = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(), hit = V(), tmpQ = new THREE.Quaternion(), tmpV = V(), tmpN = V();
   const local2 = new THREE.Vector2();
+  ray.layers.enableAll();   // le logo et les images sont sur le calque 1
   let pointerIn = false;
   addEventListener('pointermove', e => {
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -400,7 +417,7 @@ async function start() {
   const clock = new THREE.Clock();
   let lastOp = -1, slow = 0, frames = 0;
   const mouseL = new THREE.Vector2(1e5, 1e5);
-  const toCam = V(), wp = V();
+  const toCam = V(), wp = V(), outV = V(), tmpT = V();
   resize();
   function frame() {
     requestAnimationFrame(frame);
@@ -477,12 +494,12 @@ async function start() {
         m.visible = e > 0.001;
         if (!m.visible) return;
         m.position.copy(ud.dest).applyQuaternion(gq);
-        ud.u.uOut.value.copy(m.position).normalize();
+        outV.copy(m.position).normalize();
         m.position.multiplyScalar(0.15 + 0.85 * e);
         wp.copy(m.position).add(GAL);
-        ud.front = ud.u.uOut.value.dot(toCam.copy(camera.position).sub(wp).normalize());
-        // chaque image reste droite et tournée vers nous, quelle que soit la rotation du globe
-        m.quaternion.copy(camera.quaternion);
+        ud.front = outV.dot(toCam.copy(camera.position).sub(wp).normalize());
+        // posée sur la sphère et tournée vers l'extérieur, mais toujours droite : le haut de l'image reste en haut
+        m.lookAt(tmpT.copy(outV).multiplyScalar(GR * 2).add(GAL));
         ud.hover += ((m === hovered ? 1 : 0) - ud.hover) * 0.15;
         const s = e * (1 + ud.hover * 0.12);
         m.scale.set(ud.w * s, ud.h * s, 1);
@@ -492,7 +509,7 @@ async function start() {
     lastGS = cam.galScroll || 0;
     if (!galleryLive && hovered) { hovered = null; document.body.dataset.ghover = ''; document.dispatchEvent(new CustomEvent('gallery-hover', { detail: null })); }
 
-    renderer.render(scene, camera);
+    look.render(scene, camera, night.value);
     if (!started) { started = true; root.classList.add('gl'); progress(1); document.dispatchEvent(new CustomEvent('stage-ready')); }
   }
   let started = false;
