@@ -15,12 +15,18 @@ Chaque projet devient automatiquement une cassette VHS dans l'arc, avec la coule
 - `media/` : images en WebP (garde-les sous ~300 Ko), PDF dans `media/docs/`, portrait dans `media/portrait.webp`
 - `assets/logo/` : logo vectorisé (logo.svg) + ses deux formes (dome.png, tri.png)
 - `css/site.css` : tout le style ; couleurs des ambiances en haut du fichier
-- `js/main.js` : interface, cassettes, fiches projet, curseur, easter egg
-- `js/particles.js` : logo en particules colorées par la bande démo
-- `js/fluid.js` : traînée lumineuse de la souris
+- `js/main.js` : défilement doux, interface, cassettes, profil, fiches projet, curseur, easter egg
+- `js/stage.js` : la scène 3D (logo en particules, court de tennis, galerie en globe)
+- `js/fluid.js` : traînée de fumée lumineuse de la souris
+- `js/vendor/lenis.mjs` : bibliothèque de défilement doux (Lenis, licence MIT)
+
+## Déroulé de la page
+Accueil (logo en particules) → Court (la caméra tourne autour du logo posé sur un court de tennis) → Projets (cassettes) → Profil (la bio s'écarte autour du portrait) → Galerie (toutes les images des projets en globe autour du logo) → Contact.
+La galerie se remplit toute seule avec la couverture et les images de chaque projet.
 
 ## Interactions
-- Logo en particules : la souris les écarte, un clic les fait exploser, le défilement les disperse. Sans WebGL, le logo 2D avec la vidéo s'affiche.
+- Logo en particules : la souris les écarte, un clic les fait exploser. Sans WebGL, le logo 2D et une grille d'images s'affichent.
+- Galerie : glisser pour faire tourner le globe, survoler pour voir le projet, cliquer pour l'ouvrir.
 - Projets : défiler (ou glisser, ou flèches ← →) fait tourner l'arc de cassettes ; clic sur la cassette du centre pour l'ouvrir.
 - Titres : loupe liquide avec décalage de couleurs sous la souris.
 - Tout est désactivé ou simplifié sur écran tactile et si « réduire les animations » est activé.

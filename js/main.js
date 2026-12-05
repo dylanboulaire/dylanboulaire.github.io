@@ -1,5 +1,7 @@
-/* Portfolio de Dylan Boulaire : interface du moniteur, cassettes, fiches projet, curseur, easter egg.
+/* Portfolio de Dylan Boulaire : défilement doux, interface du moniteur, cassettes, profil, galerie, fiches projet, curseur, easter egg.
    Tout le contenu vient de content/site.json et content/projets.json (modifiables depuis Pages CMS). */
+
+import Lenis from './vendor/lenis.mjs';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -15,6 +17,13 @@ const BASE_TITLE = document.title;
 let projets = [], view = [], filtre = 'Tout', site = {};
 let mx = innerWidth / 2, my = innerHeight / 2, pmx = mx, pmy = my;
 addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; }, { passive: true });
+
+/* Défilement doux (molette et pavé tactile) ; natif au doigt et si « réduire les animations » */
+const lenis = reduce ? null : new Lenis({ lerp: 0.1, wheelMultiplier: 0.9, smoothWheel: true });
+function scrollToY(top, smooth = true) {
+  if (lenis) lenis.scrollTo(top, smooth ? { duration: 1.1 } : { immediate: true, force: true });
+  else scrollTo({ top, behavior: 'auto' });
+}
 
 /* ---------------- Ambiance Aube / Nuit ---------------- */
 function setMode(m) {
@@ -36,7 +45,7 @@ setInterval(() => {
   $('#tc').textContent = `${p2(Math.floor(f / 90000))}:${p2(Math.floor(f / 1500) % 60)}:${p2(Math.floor(f / 25) % 60)}:${p2(f % 25)}`;
 }, 40);
 const clockFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
-const tick = () => { $('#clock').textContent = 'Lannion ' + clockFmt.format(new Date()); };
+const tick = () => { $('#clock').textContent = 'Bordeaux ' + clockFmt.format(new Date()); };
 tick(); setInterval(tick, 15000);
 
 const bars = $('#bars');
@@ -69,7 +78,7 @@ document.addEventListener('click', e => {
   if (projets.some(p => p.slug === id)) return; // fiche projet : géré par le hash
   e.preventDefault();
   if ($('#sheet').classList.contains('open')) closeProject(true);
-  scrollTo({ top: id === 'top' ? 0 : target.getBoundingClientRect().top + scrollY, behavior: reduce ? 'auto' : 'smooth' });
+  scrollToY(id === 'top' ? 0 : target.getBoundingClientRect().top + scrollY);
 });
 
 /* ---------------- Données ---------------- */
@@ -81,14 +90,14 @@ Promise.all([
   $('#role').textContent = s.metier;
   $('#ville').textContent = s.ville;
   $('#accroche').textContent = s.accroche;
-  $('#bio').textContent = s.bio;
-  $('#backBio').textContent = s.bio;
+  buildBio(s.bio);
   $('#dispo').textContent = s.disponibilite;
   $('#mail').textContent = s.email; $('#mail').href = 'mailto:' + s.email; $('#hudMail').href = 'mailto:' + s.email;
   $('#li').href = s.linkedin; $('#cv').href = encodeURI(s.cv);
   $('#gear').innerHTML = (s.materiel || []).map(g => `<li>${esc(g.nom)}<span>${esc(g.detail)}</span></li>`).join('');
   $('#parcours').innerHTML = (s.parcours || []).map(g => `<li>${esc(g.nom)}<span>${esc(g.detail)}</span></li>`).join('');
   $('#soft').innerHTML = (s.logiciels || []).map(x => `<li>${esc(x)}<span>●</span></li>`).join('');
+  $('#hudMail').textContent = 'Email';
   $('#liens').innerHTML = `<li><a href="mailto:${esc(s.email)}">Email</a><span>↗</span></li><li><a href="${esc(s.linkedin)}" target="_blank" rel="noopener">LinkedIn</a><span>↗</span></li><li><a href="${esc(encodeURI(s.cv))}" download>CV (PDF)</a><span>↓</span></li>`;
   projets = data.projets || [];
   const cats = ['Tout', ...new Set(projets.map(p => p.categorie).filter(Boolean))];
@@ -100,11 +109,12 @@ Promise.all([
     render(true);
   };
   render(false);
+  buildGallery();
   setupLenses();
   openFromHash(true);
 }).catch(err => {
   console.error(err);
-  $('#index').innerHTML = '<li style="padding:20px 0">Les projets n’ont pas pu être chargés. Ouvre le site via un serveur (GitHub Pages ou « npx serve ») plutôt qu’en double-cliquant sur le fichier.</li>';
+  $('#tiDesc').textContent = 'Les projets n’ont pas pu être chargés. Ouvre le site via un serveur (GitHub Pages ou « npx serve ») plutôt qu’en double-cliquant sur le fichier.';
 });
 
 /* ---------------- Cassettes VHS sur un arc ---------------- */
@@ -129,10 +139,9 @@ function render(fromFilter) {
     </button>`;
   }).join('');
   tapes = [...arc.children].map(el => ({ el, dim: el.querySelector('.tape-dim') }));
-  $('#index').innerHTML = view.map((p, i) => `<li><a href="#${esc(p.slug)}"><span class="n">${p2(i + 1)}</span><b>${esc(p.titre)}</b><span class="r">${esc(p.role)}${p.client ? ', ' + esc(p.client) : ''}</span><span class="c">${esc(p.categorie)}</span><em>${esc(p.annee)}</em></a></li>`).join('');
   pos = target = 0; current = -1; lastSnap = 0;
   sizeArc();
-  if (fromFilter) scrollTo({ top: tapesSec.offsetTop, behavior: 'auto' });
+  if (fromFilter) scrollToY(tapesSec.offsetTop, false);
   layoutTapes(true);
 }
 
@@ -158,7 +167,7 @@ function goTo(i) {
   const n = view.length; if (!n) return;
   i = clamp(i, 0, n - 1); lastSnap = i;
   const top = tapesSec.offsetTop + (n < 2 ? 0 : i / (n - 1) * range());
-  scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+  scrollToY(top);
 }
 
 let current = -1;
@@ -225,7 +234,7 @@ addEventListener('pointermove', e => {
   if (!dragged) return;
   const n = view.length; if (n < 2) return;
   const perTape = range() / (n - 1);
-  scrollTo({ top: drag.s - dx / (tw * 0.9) * perTape, behavior: 'auto' });
+  scrollToY(drag.s - dx / (tw * 0.9) * perTape, false);
 });
 addEventListener('pointerup', () => { if (drag) { drag = null; snapSoon(); setTimeout(() => { dragged = false; }, 0); } });
 addEventListener('pointercancel', () => { drag = null; dragged = false; });
@@ -281,7 +290,7 @@ function openProject(p, instant) {
       <button class="nextp" id="nextP"><small class="mono">[ Cassette suivante ]</small><span>${esc(nextOf(p).titre)}</span></button>`;
     document.title = `${p.titre} — Dylan Boulaire`;
     $('#sheet').classList.add('open'); $('#sheet').scrollTop = 0;
-    document.body.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden'; lenis?.stop();
     $('#close').focus({ preventScroll: true });
     $('#nextP').onclick = () => { location.hash = nextOf(p).slug; };
     $('#channel').textContent = `CH ${p2(projets.indexOf(p) + 10)} · ${p.titre}`;
@@ -292,9 +301,9 @@ function closeProject(quiet) {
   if (!$('#sheet').classList.contains('open')) return;
   if (!quiet) channelSwitch();
   $('#sheet').classList.remove('open');
-  document.body.style.overflow = '';
+  document.body.style.overflow = ''; lenis?.start();
   document.title = BASE_TITLE;
-  $('#channel').textContent = 'CH 02 · Projets';
+  $('#channel').textContent = `CH ${p2(sections.indexOf(tapesSec) + 1)} · Projets`;
 }
 function openFromHash(first) {
   const p = projets.find(p => p.slug === location.hash.slice(1));
@@ -324,31 +333,98 @@ addEventListener('keydown', e => {
   else if ($('#sheet').classList.contains('open')) $('#close').click();
 });
 
-/* ---------------- Curseur, loupe liquide, portrait, nuages ---------------- */
+/* ---------------- Curseur, profil, galerie, court ---------------- */
 if (fine) root.classList.add('fx');
-const cRing = $('#cRing'), cDot = $('#cDot'), cLabel = $('#cLabel');
+const cRing = $('#cRing'), cLabel = $('#cLabel');
 let rx = mx, ry = my, lx = mx, ly = my, t = 0;
-const clouds = $$('.cloud'), portrait = $('#portrait'), profile = $('#apropos');
+const clouds = $$('.cloud');
 
 let lastOver = null;
 function updateCursor(el) {
   if (!el) return;
-  let label = '';
+  let label = '', drag = false;
   if (el.closest('.tape.on')) label = '[ Lire la cassette ]';
   else if (el.closest('.tape')) label = '[ Sélectionner ]';
   else if (el.closest('.tapes-pin') && !el.closest('button,a')) label = '[ Glisser / défiler ]';
-  else if (el.closest('#particles')) label = '[ Toucher le logo ]';
+  else if (el.closest('.gal-pin') && !el.closest('button,a')) { if (document.body.dataset.ghover) label = '[ Ouvrir ]'; else drag = true; }
   else if (el.closest('.media')) label = '[ Voir ]';
-  else if (el.closest('.vhs3d')) label = '[ Profil ]';
   cLabel.textContent = label;
   cLabel.classList.toggle('on', !!label);
-  cRing.classList.toggle('link', !label && !!el.closest('a,button'));
-  cRing.classList.toggle('hide', !!label);
+  cRing.classList.toggle('link', !label && !drag && !!el.closest('a,button'));
+  cRing.classList.toggle('drag', drag);
+  cRing.classList.toggle('hide', !!label && !document.body.dataset.ghover);
 }
 document.addEventListener('pointerover', e => { lastOver = e.target; updateCursor(lastOver); });
 setInterval(() => { if (fine && lastOver) updateCursor(document.elementFromPoint(mx, my) || lastOver); }, 150);
-document.addEventListener('pointerleave', () => { cDot.style.opacity = cRing.style.opacity = '0'; });
-document.addEventListener('pointerenter', () => { cDot.style.opacity = cRing.style.opacity = ''; });
+document.addEventListener('pointerleave', () => { cRing.style.opacity = '0'; });
+document.addEventListener('pointerenter', () => { cRing.style.opacity = ''; });
+
+/* Profil : la bio remonte par-dessus le portrait et s'ouvre autour de lui */
+const bioEl = $('#bio'), bioStage = $('.bio-stage'), photo = $('.bio-photo');
+let bioLines = [], bioText = '';
+function buildBio(text) {
+  bioText = text || bioText;
+  if (!bioText) return;
+  bioEl.setAttribute('aria-label', bioText);
+  const max = innerWidth < 600 ? 11 : innerWidth < 1100 ? 22 : 28;
+  const lines = [];
+  let cur = [];
+  bioText.split(/\s+/).forEach(w => {
+    if (cur.length && (cur.join(' ') + ' ' + w).length > max) { lines.push(cur); cur = []; }
+    cur.push(w);
+  });
+  if (cur.length) lines.push(cur);
+  bioEl.innerHTML = lines.map(ws => {
+    const total = ws.join(' ').length;
+    let k = 0, n = 0;
+    while (k < ws.length - 1 && n + ws[k].length < total / 2) { n += ws[k].length + 1; k++; }
+    k = Math.max(1, k);
+    return `<span class="bl" aria-hidden="true"><span class="l">${esc(ws.slice(0, k).join(' '))}</span><span class="r">${esc(ws.slice(k).join(' '))}</span></span>`;
+  }).join('');
+  bioLines = [...bioEl.children].map(el => ({ el, w: el.firstChild.offsetWidth + el.lastChild.offsetWidth, g: -1 }));
+}
+let bioW = innerWidth;
+addEventListener('resize', () => { if (Math.abs(innerWidth - bioW) > 40) { bioW = innerWidth; buildBio(); } });
+document.fonts?.ready.then(() => buildBio());
+function bioFrame() {
+  const sr = bioStage.getBoundingClientRect();
+  if (sr.bottom < 0 || sr.top > innerHeight) return;
+  const pr = photo.getBoundingClientRect(), pc = pr.top + pr.height / 2;
+  photo.style.setProperty('--z', (1.18 - clamp((innerHeight - sr.top) / (sr.height + innerHeight), 0, 1) * 0.2).toFixed(3));
+  for (const L of bioLines) {
+    const r = L.el.getBoundingClientRect(), cy = r.top + r.height / 2;
+    const f = clamp(1 - (Math.abs(cy - pc) - pr.height / 2) / (r.height * 2.2), 0, 1);
+    const want = Math.min(pr.width + (innerWidth < 600 ? 22 : 48), innerWidth - 2 * Math.max(L.el.firstChild.offsetWidth, L.el.lastChild.offsetWidth) - 24) * (f * f * (3 - 2 * f));
+    const g = Math.max(0, want);
+    if (Math.abs(g - L.g) > 0.3) { L.g = g; L.el.style.columnGap = `calc(.26em + ${g.toFixed(1)}px)`; }
+  }
+}
+
+/* Galerie : légende au survol, ouverture d'un projet, grille de secours sans WebGL */
+function buildGallery() {
+  const pics = [];
+  projets.forEach(p => [p.couverture, ...(p.medias || []).filter(m => m.type === 'image').map(m => m.src)].filter(Boolean).forEach(src => pics.push({ src, p })));
+  $('#gCount').textContent = `(${p2(pics.length)} images)`;
+  $('#galGrid').innerHTML = pics.map(({ src, p }) => `<li><a href="#${esc(p.slug)}"><img src="${esc(src)}" alt="${esc(p.titre)}" loading="lazy" decoding="async"></a></li>`).join('');
+}
+document.addEventListener('gallery-hover', e => {
+  const p = e.detail;
+  $('#gCap').classList.toggle('on', !!p);
+  if (p) { $('#gCapK').textContent = `[ ${p.categorie} · ${p.annee} ]`; $('#gCapT').textContent = p.titre; }
+  if (lastOver) updateCursor(lastOver);
+});
+document.addEventListener('open-project', e => { location.hash = e.detail; });
+
+/* Le court : les légendes apparaissent à chaque changement de point de vue */
+const jeu = $('#jeu'), caps = $$('.cap'), jeuScore = $('#jeuScore');
+let lastBeat = -1;
+function jeuFrame() {
+  const L = Math.max(1, jeu.offsetHeight - innerHeight), raw = (scrollY - jeu.offsetTop) / L;
+  if (raw < -1.2 || raw > 1.4) return;
+  caps.forEach((c, i) => { const o = clamp(1 - Math.abs(raw - i * 0.5 - (i === 0 ? 0.04 : 0)) / 0.2, 0, 1); c.style.setProperty('--o', o.toFixed(3)); });
+  const beat = clamp(Math.round(raw * 2), 0, 2);
+  if (beat !== lastBeat) { lastBeat = beat; jeuScore.textContent = `Jeu ${p2(beat + 1)} / 03 · ${['15 – 0', '30 – 0', '40 – 0'][beat]}`; }
+}
 
 /* Loupe liquide : sous la souris, les lettres des grands titres gonflent, s'écartent et se dédoublent en couleurs */
 const LR = 200, lenses = [];
@@ -412,7 +488,6 @@ function frame() {
   rx += (mx - rx) * 0.22; ry += (my - ry) * 0.22; lx += (mx - lx) * 0.06; ly += (my - ly) * 0.06;
   const nx = lx / innerWidth - 0.5, ny = ly / innerHeight - 0.5;
   if (fine) {
-    cDot.style.transform = `translate(${mx}px,${my}px)`;
     cRing.style.transform = `translate(${rx}px,${ry}px)`;
     cLabel.style.transform = `translate(${mx + 14}px,${my + 12}px)`;
     lensFrame(vx, vy);
@@ -420,19 +495,22 @@ function frame() {
   if (!reduce) {
     clouds.forEach((c, i) => { const k = (i + 1) * 12; c.style.transform = `translate(${(-nx * k + Math.sin(t + i * 2) * 22).toFixed(1)}px,${(-ny * k + Math.cos(t * 0.8 + i) * 16 - scrollY * 0.04 * (i + 1)).toFixed(1)}px) rotate(${(Math.sin(t * 0.5 + i) * 6).toFixed(2)}deg)`; });
   }
-  /* Cassettes */
-  target = scrollTarget();
-  pos += (target - pos) * (reduce ? 1 : 0.14);
-  if (tapes.length) layoutTapes(false);
-  /* Portrait : il tourne au défilement et suit la souris */
-  const pr = profile.getBoundingClientRect();
-  if (pr.top < innerHeight && pr.bottom > 0) {
-    const p = clamp((innerHeight - pr.top) / (innerHeight + pr.height), 0, 1);
-    portrait.style.transform = `rotateY(${((p - 0.45) * 150 + nx * 30).toFixed(2)}deg) rotateX(${(-ny * 12).toFixed(2)}deg)`;
+  /* Cassettes (seulement quand elles sont à l'écran) */
+  const tr = tapesSec.getBoundingClientRect();
+  if (tapes.length && tr.top < innerHeight && tr.bottom > 0) {
+    target = scrollTarget();
+    pos += (target - pos) * (reduce ? 1 : 0.14);
+    layoutTapes(false);
   }
-  requestAnimationFrame(frame);
+  jeuFrame();
+  bioFrame();
 }
-requestAnimationFrame(frame);
+function loop(time) {
+  lenis?.raf(time);
+  frame();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
 updateBars();
 
 /* ---------------- Easter egg tennis : « ace » au clavier, ou 3 touches rapides sur le logo ---------------- */

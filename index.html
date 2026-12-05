@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dylan Boulaire — Monteur vidéo, motion designer et graphiste à Lannion</title>
-<meta name="description" content="Portfolio de Dylan Boulaire : montage vidéo, reportage, motion design et graphisme. Étudiant BUT MMI à l'IUT de Lannion, disponible en alternance et en freelance.">
+<title>Dylan Boulaire — Monteur vidéo, motion designer et graphiste à Bordeaux</title>
+<meta name="description" content="Portfolio de Dylan Boulaire : montage vidéo, reportage, motion design et graphisme. En alternance à Sup de Pub Bordeaux, passé par le BUT MMI de l'IUT de Lannion.">
 <link rel="canonical" href="https://dylanboulaire.github.io/">
 <meta name="theme-color" content="#ebe6f5">
 <meta property="og:type" content="website">
@@ -12,15 +12,15 @@
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Dylan Boulaire — Vidéo, motion et graphisme">
-<meta property="og:description" content="Reportages, motion design et identités visuelles. Lannion, Bretagne.">
+<meta property="og:description" content="Reportages, motion design et identités visuelles. Bordeaux.">
 <meta property="og:image" content="https://dylanboulaire.github.io/media/og.jpg">
 <link rel="icon" href="assets/logo/favicon.png">
-<link rel="preload" href="assets/fonts/Gopher-Hairline.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/InstrumentSerif-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/PlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="content/projets.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <script>try{var m=localStorage.getItem('mode');document.documentElement.dataset.mode=m||(matchMedia('(prefers-color-scheme:dark)').matches?'nuit':'aube')}catch(e){}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Dylan Boulaire","jobTitle":"Monteur vidéo, motion designer et graphiste","address":{"@type":"PostalAddress","addressLocality":"Lannion","addressRegion":"Bretagne","addressCountry":"FR"},"email":"mailto:boulairedylan@gmail.com","url":"https://dylanboulaire.github.io/","image":"https://dylanboulaire.github.io/media/portrait.webp","sameAs":["https://www.linkedin.com/in/dylan-boulaire/"],"alumniOf":"IUT de Lannion"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Dylan Boulaire","jobTitle":"Monteur vidéo, motion designer et graphiste","address":{"@type":"PostalAddress","addressLocality":"Bordeaux","addressRegion":"Nouvelle-Aquitaine","addressCountry":"FR"},"email":"mailto:boulairedylan@gmail.com","url":"https://dylanboulaire.github.io/","image":"https://dylanboulaire.github.io/media/portrait.webp","sameAs":["https://www.linkedin.com/in/dylan-boulaire/"],"alumniOf":[{"@type":"CollegeOrUniversity","name":"IUT de Lannion"},{"@type":"CollegeOrUniversity","name":"Sup de Pub Bordeaux"}]}</script>
 </head>
 <body>
 <a class="skip" href="#projets">Aller aux projets</a>
@@ -28,6 +28,7 @@
 
 <!-- Toile de fond : ciel et formes du logo -->
 <div class="backdrop" aria-hidden="true"><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="cloud c4"></i></div>
+<canvas id="stage" aria-hidden="true"></canvas>
 <canvas id="fluid" aria-hidden="true"></canvas>
 
 <!-- Le moniteur -->
@@ -35,10 +36,10 @@
 <header class="hud hud-top">
   <div class="hud-left"><a href="#top" class="keep"><i class="sq"></i>Accueil</a><span class="tc rec" id="tc">00:00:00:00</span></div>
   <a class="hud-logo" href="#top" aria-label="Dylan Boulaire, retour à l'accueil"><i class="mark"></i><small><span>Portfolio</span><span>2026</span></small></a>
-  <nav class="hud-nav" aria-label="Principale"><a href="#projets" class="keep">Projets</a><a href="#apropos">Profil</a><a href="#contact">Contact</a></nav>
+  <nav class="hud-nav" aria-label="Principale"><a href="#projets" class="keep">Projets</a><a href="#apropos">Profil</a><a href="#galerie" class="keep">Galerie</a><a href="#contact">Contact</a></nav>
 </header>
 <div class="hud hud-bot">
-  <span class="hide-s" id="clock">Lannion --:--</span>
+  <span class="hide-s" id="clock">Bordeaux --:--</span>
   <button id="modeBtn" aria-pressed="false" aria-label="Ambiance nuit">Nuit [off]</button>
   <span id="channel" aria-live="off">CH 01 · Accueil</span>
   <span class="hud-progress hide-s" id="bars" aria-hidden="true"></span>
@@ -47,19 +48,27 @@
 
 <main>
   <section class="hero" id="top" data-ch="Accueil">
-    <div class="lens" aria-hidden="true"><video id="reel" src="media/reel.mp4" poster="media/reel-poster.jpg" muted loop playsinline autoplay preload="auto"></video></div>
-    <canvas id="particles" aria-label="Logo de Dylan Boulaire en particules, teinté par la bande démo"></canvas>
+    <div class="lens" aria-hidden="true"></div>
     <div class="hero-copy">
       <div>
         <p class="kicker mono">[ Montage · Motion · Graphisme ]</p>
-        <h1 class="title fx-lens"><span class="t1">Dylan</span> <span class="t2">Boulaire</span></h1>
+        <h1 class="title fx-lens rgb"><span class="t1">Dylan</span> <span class="t2">Boulaire</span></h1>
       </div>
       <div class="hero-side mono">
         <span id="role">Monteur vidéo, motion designer et graphiste</span>
-        <span id="ville">Lannion, Bretagne</span>
+        <span id="ville">Bordeaux</span>
         <button class="reel-btn" id="playReel"><i></i>Lire la bande démo</button>
         <span class="scrollhint" aria-hidden="true">[ Défiler pour explorer ↓ ]</span>
       </div>
+    </div>
+  </section>
+
+  <section class="jeu" id="jeu" aria-label="Ce que je fais" data-ch="Court">
+    <div class="jeu-pin">
+      <div class="cap" style="--i:0"><p class="mono">[ 01 · Montage ]</p><h2 class="rgb">Le rythme,<br><em>d'abord.</em></h2><p class="mono sub">Couper au bon moment, comme on frappe au bon moment.</p></div>
+      <div class="cap r" style="--i:1"><p class="mono">[ 02 · Motion ]</p><h2 class="rgb">Tout ce qui<br><em>rebondit.</em></h2><p class="mono sub">Formes, typographies et caméras en mouvement.</p></div>
+      <div class="cap" style="--i:2"><p class="mono">[ 03 · Graphisme ]</p><h2 class="rgb">Vu d'en<br><em>haut.</em></h2><p class="mono sub">Des lignes claires, une composition lisible.</p></div>
+      <p class="jeu-score mono" id="jeuScore">Jeu 01 / 03</p>
     </div>
   </section>
 
@@ -79,59 +88,58 @@
     </div>
   </section>
 
-  <section class="list" aria-labelledby="t-list" data-ch="Cassettes">
-    <div class="wrap">
-      <h2 class="section-label" id="t-list">[ Toutes les cassettes ]</h2>
-      <ul class="index" id="index"></ul>
-    </div>
-  </section>
-
   <section class="profile" id="apropos" aria-labelledby="t-about" data-ch="Profil">
     <div class="wrap">
       <h2 class="section-label" id="t-about" style="text-align:center">[ Profil ]</h2>
-      <p class="statement fx-lens" id="accroche">Je fabrique des images qui prennent leur temps.</p>
-      <div class="profile-grid">
-        <div class="col mono"><h3>[ Matériel ]</h3><ul id="gear"></ul><h3>[ Parcours ]</h3><ul id="parcours"></ul></div>
-        <div class="portrait-stage">
-          <div class="vhs3d" id="portrait">
-            <div class="face front"><div class="tape-top mono" style="font-size:10px"><b></b><span>Home video</span><span>VHS</span></div><div class="photo"><img src="media/portrait.webp" alt="Portrait de Dylan Boulaire" width="720" height="960" loading="lazy"></div><div class="big">Dylan<br>Boulaire</div></div>
-            <div class="face back"><div class="big" style="font-size:22px">Bande<br>annonce</div><p id="backBio"></p><p>Version originale française · Tourné en Bretagne · Tous publics</p></div>
-            <div class="side r">Dylan Boulaire · Home Video</div>
-            <div class="side l">Montage · Motion · Graphisme</div>
-          </div>
-        </div>
-        <div class="col mono"><h3>[ Logiciels ]</h3><ul id="soft"></ul><h3>[ Liens ]</h3><ul id="liens"></ul></div>
-      </div>
-      <p class="bio" id="bio"></p>
+      <p class="statement fx-lens rgb" id="accroche">Je fabrique des images qui prennent leur temps.</p>
+    </div>
+    <div class="bio-stage">
+      <div class="bio-pin"><figure class="bio-photo"><img src="media/portrait.webp" alt="Portrait de Dylan Boulaire" width="720" height="960" loading="lazy"><figcaption class="mono"><span class="rec">Rec</span><span>Dylan Boulaire</span></figcaption></figure></div>
+      <p class="bio-text rgb" id="bio">En alternance et en première année à Sup de Pub Bordeaux, je passe de la caméra à la timeline puis à la mise en page.</p>
+    </div>
+    <div class="wrap">
       <p class="dispo mono" id="dispo"></p>
+      <div class="profile-grid mono">
+        <div class="col"><h3>[ Parcours ]</h3><ul id="parcours"></ul><h3>[ Matériel ]</h3><ul id="gear"></ul></div>
+        <div class="col"><h3>[ Logiciels ]</h3><ul id="soft"></ul></div>
+        <div class="col"><h3>[ Liens ]</h3><ul id="liens"></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="galerie" id="galerie" aria-labelledby="t-gal" data-ch="Galerie">
+    <div class="gal-pin">
+      <div class="gal-head mono"><h2 id="t-gal">[ Galerie ] <span id="gCount"></span></h2><p class="gal-hint">[ Glisser pour tourner · Cliquer pour ouvrir ]</p></div>
+      <p class="gal-cap" id="gCap" aria-live="polite"><span class="mono" id="gCapK"></span><span class="rgb" id="gCapT"></span></p>
+      <ul class="gal-grid" id="galGrid"></ul>
     </div>
   </section>
 
   <section class="contact" id="contact" aria-labelledby="t-contact" data-ch="Contact">
     <div class="wrap">
       <p class="section-label">[ Contact ]</p>
-      <h2 id="t-contact" class="fx-lens">Un projet, une alternance ?</h2>
-      <a class="mail fx-lens" id="mail" href="mailto:boulairedylan@gmail.com">boulairedylan@gmail.com</a>
+      <h2 id="t-contact" class="fx-lens rgb">Un projet à <em>tourner&nbsp;?</em></h2>
+      <a class="mail fx-lens rgb" id="mail" href="mailto:boulairedylan@gmail.com">boulairedylan@gmail.com</a>
       <div class="links mono"><a id="li" href="https://www.linkedin.com/in/dylan-boulaire/" target="_blank" rel="noopener">[ LinkedIn ↗ ]</a><a id="cv" href="media/docs/cv-dylan-boulaire.pdf" download>[ Télécharger le CV ↓ ]</a></div>
       <i class="bigmark" aria-hidden="true"></i>
-      <div class="credits mono"><span>© 2026 Dylan Boulaire · Lannion</span><span>Indice : le triangle du logo cache une balle</span></div>
+      <div class="credits mono"><span>© 2026 Dylan Boulaire · Bordeaux</span><span>Indice : le triangle du logo cache une balle</span></div>
     </div>
   </section>
 </main>
 
-<article class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sT"><div class="wrap sheet-in"><div class="sheet-bar mono"><span id="sTc"></span><button id="close">[ Fermer ]</button></div><div id="sBody"></div></div></article>
+<article class="sheet" id="sheet" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="sT"><div class="wrap sheet-in"><div class="sheet-bar mono"><span id="sTc"></span><button id="close">[ Fermer ]</button></div><div id="sBody"></div></div></article>
 <div class="lb" id="lb" role="dialog" aria-label="Image agrandie"><img id="lbImg" alt=""><button id="lbX">[ Fermer ]</button></div>
 <div class="reel-modal" id="reelModal" role="dialog" aria-label="Bande démo"><video id="reelFull" src="media/reel.mp4" controls playsinline preload="none"></video><button id="reelX">[ Fermer ]</button></div>
 <div class="switch" id="switch" aria-hidden="true"></div>
 
-<div class="c-ring" id="cRing" aria-hidden="true"></div><div class="c-dot" id="cDot" aria-hidden="true"></div><div class="c-label" id="cLabel" aria-hidden="true"></div>
+<div class="c-ring" id="cRing" aria-hidden="true"></div><div class="c-label" id="cLabel" aria-hidden="true"></div>
 <canvas id="court" aria-hidden="true"></canvas><div class="score" id="score" role="status"></div>
 
 <noscript><p style="position:relative;z-index:3;padding:120px 40px">Ce portfolio utilise JavaScript pour afficher les projets. Contact : boulairedylan@gmail.com</p></noscript>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.min.js"}}</script>
 <script type="module" src="js/main.js"></script>
-<script type="module" src="js/particles.js"></script>
+<script type="module" src="js/stage.js"></script>
 <script type="module" src="js/fluid.js"></script>
 </body>
 </html>

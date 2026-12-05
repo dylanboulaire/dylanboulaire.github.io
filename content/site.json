@@ -1,10 +1,10 @@
 {
   "nom": "Dylan Boulaire",
   "metier": "Monteur vidéo, motion designer et graphiste",
-  "ville": "Lannion, Bretagne",
-  "accroche": "Je fabrique des images qui prennent leur temps : reportages, motion design, identités visuelles.",
-  "bio": "Étudiant en BUT MMI à l'IUT de Lannion, je passe de la caméra à la timeline puis à la mise en page. Deux stages en communication (Kernae, Scobat) m'ont appris à raconter une structure en quelques secondes d'image. En dehors des projets, je photographie les oiseaux au téléobjectif.",
-  "disponibilite": "Disponible pour une alternance et des missions freelance",
+  "ville": "Bordeaux",
+  "accroche": "Je fabrique des images qui prennent leur temps.",
+  "bio": "En alternance et en première année à Sup de Pub Bordeaux, je passe de la caméra à la timeline puis à la mise en page. Passé par le BUT MMI de l'IUT de Lannion et par deux stages en communication, chez Kernae et Scobat, j'aime raconter une structure en quelques secondes d'image. En dehors des projets, je photographie les oiseaux au téléobjectif.",
+  "disponibilite": "En alternance · Sup de Pub Bordeaux · ouvert aux projets freelance",
   "email": "boulairedylan@gmail.com",
   "linkedin": "https://www.linkedin.com/in/dylan-boulaire/",
   "cv": "media/docs/cv-dylan-boulaire.pdf",
@@ -28,6 +28,10 @@
     }
   ],
   "parcours": [
+    {
+      "nom": "Sup de Pub Bordeaux",
+      "detail": "1re année, en alternance"
+    },
     {
       "nom": "BUT MMI",
       "detail": "IUT de Lannion"
