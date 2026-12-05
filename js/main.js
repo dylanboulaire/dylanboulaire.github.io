@@ -577,11 +577,12 @@ function startRally() {
   cv.classList.add('on'); document.body.classList.add('racket'); $('#rkHud').classList.add('on'); $('#rkQuit').classList.add('on');
   lenis?.stop(); document.body.style.overflow = 'hidden';
   state = 'ready'; setScore();
-  $('#rkMsg').innerHTML = 'Jongle avec la balle : garde-la en l’air avec la raquette.<br><small>[ Cliquer pour servir · Échap pour quitter ]</small>';
+  $('#rkMsg').innerHTML = 'Jongle avec la balle : donne un petit coup vers le haut à chaque rebond, sinon elle s’arrête.<br><small>[ Cliquer pour servir · Échap pour quitter ]</small>';
 }
 function serve() {
   juggles = 0; state = 'play'; flashT = 0; sparks = [];
-  ball = { x: clamp(rk.x, 80, innerWidth - 80) + (Math.random() - 0.5) * 40, y: -30, vx: (Math.random() - 0.5) * 1.5, vy: 2, r: 15, spin: 0, a: 0, sq: 0 };
+  ball = { x: clamp(rk.x, 80, innerWidth - 80) + (Math.random() - 0.5) * 40, y: -30, ox: 0, oy: -30, vx: (Math.random() - 0.5) * 1.5, vy: 2, r: 15, spin: 0, a: 0, sq: 0, dead: false };
+  ball.ox = ball.x;
   $('#rkMsg').innerHTML = '';
   setScore();
 }
@@ -595,12 +596,12 @@ function endRally() {
   document.body.style.overflow = ''; if (!$('#sheet').classList.contains('open')) lenis?.start();
   cx.clearRect(0, 0, innerWidth, innerHeight);
 }
-function lose() {
+function lose(why) {
   state = 'lost';
   const rec = juggles > best;
   if (rec) { best = juggles; try { localStorage.setItem('jongles', best); } catch (e) {} }
   setScore();
-  const msg = juggles === 0 ? 'Raté ! La balle est tombée.' : rec ? `Nouveau record : ${juggles} jongle${juggles > 1 ? 's' : ''} !` : `Balle perdue après ${juggles} jongle${juggles > 1 ? 's' : ''}.`;
+  const msg = why === 'dead' && !rec ? `La balle s’est arrêtée${juggles ? ` après ${juggles} jongle${juggles > 1 ? 's' : ''}` : ''} : donne un petit coup vers le haut à chaque rebond.` : juggles === 0 ? 'Raté ! La balle est tombée.' : rec ? `Nouveau record : ${juggles} jongle${juggles > 1 ? 's' : ''} !` : `Balle perdue après ${juggles} jongle${juggles > 1 ? 's' : ''}.`;
   $('#rkMsg').innerHTML = `${msg}<br><small>[ Cliquer pour resservir · Échap pour quitter ]</small>`;
 }
 /* la raquette, vue de trois quarts : le tamis est une ellipse aplatie, le manche vient vers nous */
@@ -654,14 +655,17 @@ function drawBall(nightMode) {
 /* physique à pas fixe (60 par seconde), pour que le jeu ait la même vitesse sur un écran 60 Hz ou 144 Hz */
 let acc = 0, lastT = 0;
 function physics(W, H) {
+  // la raquette suit la souris sans retard ; sa vitesse est mesurée à chaque pas de physique
   rk.px = rk.x; rk.py = rk.y;
-  rk.x += (mx - rk.x) * 0.55; rk.y += (my - rk.y) * 0.55;
-  rk.vx = rk.x - rk.px; rk.vy = rk.y - rk.py;
-  rk.tilt += (clamp(rk.vx * 0.012, -0.35, 0.35) - rk.tilt) * 0.2;
+  rk.x = mx; rk.y = my;
+  rk.vx = rk.vx * 0.4 + (rk.x - rk.px) * 0.6; rk.vy = rk.vy * 0.4 + (rk.y - rk.py) * 0.6;
+  // elle penche quand on la déplace de côté : une raquette penchée envoie la balle de travers
+  rk.tilt += (clamp(rk.vx * 0.03, -0.6, 0.6) - rk.tilt) * 0.25;
   flashT = Math.max(0, flashT - 1 / 60);
   sparks.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life -= 0.04; });
   sparks = sparks.filter(p => p.life > 0);
   if (state !== 'play') return;
+  ball.ox = ball.x; ball.oy = ball.y;
   const level = Math.min(juggles, 60);
   const grav = 0.36 + level * 0.006;       // ça tombe un peu plus vite à chaque jongle
   ball.vy += grav; ball.vx *= 0.995;
@@ -675,18 +679,26 @@ function physics(W, H) {
   const prevY = ball.y - ball.vy;
   const dx = ball.x - rk.x;
   const reach = HEAD_RX + ball.r * 0.4;
-  if (ball.vy > rk.vy - 1 && prevY + ball.r <= rk.py + 6 && ball.y + ball.r >= rk.y - 4 && Math.abs(dx) < reach) {
+  if (ball.vy > rk.vy - 1 && prevY + ball.r <= rk.py + 8 && ball.y + ball.r >= rk.y - 6 && Math.abs(dx) < reach) {
     const off = dx / reach;                               // -1 bord gauche, 0 centre, 1 bord droit
-    const lift = Math.max(0, -rk.vy) * 0.55;               // un coup de poignet vers le haut fait monter plus haut
-    ball.vy = -clamp(10.5 + lift + level * 0.05, 9, 24);
-    ball.vx = ball.vx * 0.4 + off * (3 + level * 0.06) + rk.vx * 0.35 + rk.tilt * 6 + (Math.random() - 0.5) * (0.6 + level * 0.05);
-    ball.spin = (Math.random() - 0.5) * Math.min(level, 30) * 0.02;
-    ball.y = rk.y - ball.r - 5; ball.sq = 1; flashT = 0.35;
-    juggles++; setScore();
-    $('#rkN').classList.remove('pop'); void $('#rkN').offsetWidth; $('#rkN').classList.add('pop');
-    if (juggles % 10 === 0) { $('#rkMsg').textContent = juggles === 10 ? 'Dix ! Ça devient sérieux.' : juggles === 20 ? 'Vingt. Respect.' : `${juggles} jongles !`; setTimeout(() => { if (state === 'play') $('#rkMsg').textContent = ''; }, 1400); }
-    for (let i = 0; i < 8; i++) sparks.push({ x: ball.x, y: rk.y, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, life: 1 });
+    // comme en vrai : une raquette immobile amortit la balle, il faut donner un petit coup vers le haut
+    const hit = Math.max(0, -rk.vy);
+    const out = ball.vy * 0.5 + hit * 1.25;
+    ball.vy = -clamp(out, 0, 25);
+    const tilt = rk.tilt + off * 0.25;                    // bord du tamis ou raquette penchée : la balle part de côté
+    ball.vx = ball.vx * 0.3 + Math.sin(tilt) * Math.abs(ball.vy) * 0.9 + rk.vx * 0.2 + (Math.random() - 0.5) * (0.4 + level * 0.04);
+    ball.spin = (Math.random() - 0.5) * Math.min(level, 30) * 0.02 + rk.vx * 0.01;
+    ball.y = rk.y - ball.r - 6; ball.sq = 1; flashT = 0.35;
+    if (-ball.vy < 7.5) { ball.dead = true; for (let i = 0; i < 4; i++) sparks.push({ x: ball.x, y: rk.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, life: 0.6 }); }
+    else {
+      juggles++; setScore();
+      $('#rkN').classList.remove('pop'); void $('#rkN').offsetWidth; $('#rkN').classList.add('pop');
+      if (juggles % 10 === 0) { $('#rkMsg').textContent = juggles === 10 ? 'Dix ! Ça devient sérieux.' : juggles === 20 ? 'Vingt. Respect.' : `${juggles} jongles !`; setTimeout(() => { if (state === 'play') $('#rkMsg').textContent = ''; }, 1400); }
+      for (let i = 0; i < 8; i++) sparks.push({ x: ball.x, y: rk.y, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, life: 1 });
+    }
   }
+  // la balle ne rebondit presque plus : elle est morte, c'est perdu
+  if (ball.dead && ball.vy > 0) { ball.dead = false; lose('dead'); return; }
   if (ball.y - ball.r > H + 20) lose();
 }
 function rally() {
@@ -694,6 +706,10 @@ function rally() {
   const now = performance.now();
   acc += Math.min(0.1, lastT ? (now - lastT) / 1000 : 1 / 60); lastT = now;
   while (acc >= 1 / 60) { physics(W, H); acc -= 1 / 60; }
+  // entre deux pas de physique, on dessine la balle à sa position interpolée : plus de saccades à 120 ou 144 Hz
+  const al = acc * 60, b0 = ball && state === 'play' ? [ball.x, ball.y] : null;
+  if (b0) { ball.x = ball.ox + (b0[0] - ball.ox) * al; ball.y = ball.oy + (b0[1] - ball.oy) * al; }
+  rk.x = mx; rk.y = my;
   const nightMode = root.dataset.mode === 'nuit';
   const ink = nightMode ? '#ededed' : '#212b45';
   cx.clearRect(0, 0, W, H);
@@ -707,5 +723,6 @@ function rally() {
   if (play) drawBall(nightMode);
   if (!behind) drawRacket(ink, nightMode);
   sparks.forEach(p => { cx.fillStyle = nightMode ? `rgba(255,255,255,${p.life})` : `rgba(240,138,108,${p.life})`; cx.fillRect(p.x, p.y, 3, 3); });
+  if (b0) { ball.x = b0[0]; ball.y = b0[1]; }
 }
 console.log('%c[ Psst. Tape « ace » sur le site. ]', 'font:13px monospace');

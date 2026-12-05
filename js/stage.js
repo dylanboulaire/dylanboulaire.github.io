@@ -44,7 +44,7 @@ async function start() {
   /* style des décors : ?style=anime | aquarelle | pixel | brut dans l'adresse pour comparer */
   const look = createStyle(renderer, small);
   const qs = new URLSearchParams(location.search).get('style');
-  look.style = STYLES.includes(qs) ? STYLES.indexOf(qs) : 1;
+  look.style = STYLES.includes(qs) ? STYLES.indexOf(qs) : 3;   // par défaut : pixel sur écran cathodique
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 8, 16000);
   const night = { value: root.dataset.mode === 'nuit' ? 1 : 0 };
@@ -140,8 +140,8 @@ async function start() {
         vec3 nuit = vec3(mix(.45, 1., vSeed) * (.75 + .3*(vZ + .5))) + sweep*.3;
         gl_FragColor = vec4(mix(aube, nuit, uNight), a * vA * uAlpha);
       }`;
-  // depthTest coupé : le logo reste lisible même quand il passe la fenêtre ou survole le bureau
-  const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: pU, vertexShader, fragmentShader });
+  // le logo respecte la profondeur des décors : il passe derrière les murs et par la fenêtre, comme un vrai objet
+  const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, uniforms: pU, vertexShader, fragmentShader });
   const logo = new THREE.Points(geo, pMat);
   logo.frustumCulled = false; logo.renderOrder = 10; logo.layers.set(1);
   logo.scale.setScalar(0.5);
@@ -162,6 +162,23 @@ async function start() {
   const chambre = buildChambre(night, img); chambre.group.position.copy(ROOM); scene.add(chambre.group);
   const court = buildCourt(night); const courtG = new THREE.Group(); courtG.position.copy(COURT); courtG.add(court.group); scene.add(courtG);
   progress(0.7);
+
+  /* ---------- L'écran du bureau est une fenêtre ouverte sur le court ----------
+     La visionneuse du logiciel de montage montre, en direct, le court filmé par la caméra du plan suivant.
+     Elle est projetée « à l'écran » : quand on s'en approche jusqu'à ce qu'elle remplisse tout le cadre,
+     l'image est exactement celle du court, et la coupe ne se voit plus. */
+  const portalCam = new THREE.PerspectiveCamera(35, 1, 8, 16000);
+  portalCam.layers.enableAll();
+  const portalRT = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true });
+  const portalMat = new THREE.ShaderMaterial({
+    uniforms: { tP: { value: portalRT.texture }, uNight: night },
+    vertexShader: 'varying vec4 vC; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); vC = gl_Position; }',
+    fragmentShader: 'uniform sampler2D tP; uniform float uNight; varying vec4 vC; void main(){ vec2 uv = vC.xy / vC.w * .5 + .5; vec4 c = texture2D(tP, uv); vec3 bg = mix(mix(vec3(.95,.88,.95), vec3(.62,.72,.95), uv.y), vec3(.03), uNight); gl_FragColor = vec4(c.rgb + bg * (1. - c.a), 1.); }'
+  });
+  const portal = new THREE.Mesh(new THREE.PlaneGeometry(187.5, 94), portalMat);
+  portal.position.copy(ROOM).add(V(SCREEN.x, SCREEN.y, SCREEN.z - 0.4));
+  portal.visible = false; scene.add(portal);
+  const rtSize = new THREE.Vector2();
 
   /* ---------- Galerie en globe : les images restent droites, face à nous ---------- */
   const globe = new THREE.Group();
@@ -280,44 +297,47 @@ async function start() {
     const U = S.univers, P = S.projets, C = S.terrain, A = S.apropos, G = S.galerie;
     const UL = Math.max(1, U.h - vh), PL = Math.max(1, P.h - vh), CL = Math.max(1, C.h - vh), GL = Math.max(1, G.h - vh);
     const end = Math.max(G.top + GL + vh, document.documentElement.scrollHeight - vh);
-    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, cut: false, ...o });
+    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, portal: 0, cut: false, jump: null, ...o });
     const lakeFar = at(LAKE, 0, 60, -2000);
     const lakeLogo = at(LAKE, 0, 135, 0);
     const roomLogo = V(100, 205, 0);
     const shelf = V(-700, 220, 200);
+    const courtTop = at(COURT, 0, 320, 0);
     const tall = camera.aspect < 0.95;
     return [
       /* 1. Accueil : le lac, le logo posé au-dessus de l'eau */
       k(0, 'lac', at(LAKE, 0, 120, 1500), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: tall ? 1.15 : 1.45, refl: 1 }),
       k(vh * 0.35, 'lac', at(LAKE, 0, 120, 1560), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: tall ? 1.15 : 1.45, refl: 1 }),
       /* 2. On recule : on passe la fenêtre, on est dans la chambre et on regarde encore dehors */
-      k(U.top + UL * 0.12, 'chambre', at(W0, 0, 0, 330), lakeFar, { lg: at(W0, 30, -10, -900), ls: 0.75, refl: 0.4, par: 0.3 }),
+      k(U.top + UL * 0.12, 'chambre', at(W0, 0, 0, 330), lakeFar, { lg: at(W0, 0, -10, -900), ls: 0.75, refl: 0.4, par: 0.3 }),
+      /* le logo entre par la fenêtre ouverte, derrière nous */
+      k(U.top + UL * 0.3, 'chambre', at(W0, 230, -40, 360), V(-160, 160, -470), { lg: at(W0, 0, -15, 70), ls: 0.26, par: 0.3 }),
       /* 3. La chambre : on se retourne doucement, le logo est entré avec nous */
       k(U.top + UL * 0.55, 'chambre', V(470, 150, 390), V(-260, 120, -420), { lg: roomLogo, ls: 0.42 }),
       k(U.top + UL * 0.95, 'chambre', V(430, 120, 330), V(-300, 130, -360), { lg: roomLogo, ls: 0.42 }),
       /* 4. Les cassettes : face à l'étagère */
-      k(P.top, 'chambre', V(420, 240, 200), shelf, { lg: V(-420, 360, 520), ls: 0.42, la: 1, par: 0.6 }),
-      k(P.top + PL, 'chambre', V(380, 230, 180), shelf, { lg: V(-420, 360, 520), ls: 0.42, la: 1, par: 0.6 }),
-      /* 5. On plonge dans l'écran de montage */
-      k(C.top - vh * 0.25, 'chambre', at(SC, 0, 10, 330), SC, { lg: at(SC, 0, 60, 120), ls: 0.12, la: 0, par: 0.4 }),
-      k(C.top + CL * 0.06, 'chambre', at(SC, 0, 0, 118), SC, { lg: at(SC, 0, 60, 40), ls: 0.1, la: 0, par: 0 }),
-      /* 6. Le court, vu du dessus comme sur l'écran, puis on descend sur le terrain */
-      k(C.top + CL * 0.06 + 1, 'court', at(COURT, 0, 2350, 1), at(COURT, 0, -300, 0), { lg: at(COURT, 0, 300, 0), ls: 0.1, la: 0, par: 0, cut: true }),
+      k(P.top, 'chambre', V(420, 240, 200), shelf, { lg: V(-380, 340, 330), ls: 0.42, la: 1, par: 0.6 }),
+      k(P.top + PL, 'chambre', V(380, 230, 180), shelf, { lg: V(-380, 340, 330), ls: 0.42, la: 1, par: 0.6 }),
+      /* 5. Le logo file vers l'écran de montage et y entre ; on le suit dans la visionneuse */
+      k(C.top - vh * 0.25, 'chambre', at(SC, 0, 10, 330), SC, { lg: at(SC, 0, 0, 70), ls: 0.09, par: 0.3, portal: 1 }),
+      k(C.top + CL * 0.06, 'chambre', at(SC, 0, 0, 118), SC, { lg: courtTop, ls: 1.1, par: 0, portal: 1, jump: at(SC, 0, 0, 2) }),
+      /* 6. On est passé de l'autre côté de l'écran : le même plan, mais en vrai. On descend sur le terrain */
+      k(C.top + CL * 0.06 + 1, 'court', at(COURT, 0, 2350, 1), at(COURT, 0, -300, 0), { lg: courtTop, ls: 1.1, par: 0, cut: true }),
       k(C.top + CL * 0.3, 'court', at(COURT, 0, 1000, 1500), at(COURT, 0, -200, 0), { lg: at(COURT, 0, 170, 60), ls: 0.55 }),
-      k(C.top + CL * 0.65, 'court', at(COURT, -1250, -170, 420), at(COURT, 0, -110, 0), { lg: at(COURT, 0, 40, -150), ls: 0.5 }),
+      k(C.top + CL * 0.65, 'court', at(COURT, 0, -90, 920), at(COURT, 0, -230, -250), { lg: at(COURT, 0, -60, -120), ls: 0.5 }),
       k(C.top + CL, 'court', at(COURT, 0, 2050, 760), at(COURT, 0, -260, -40), { lg: at(COURT, 0, 160, 0), ls: 0.6 }),
       /* 7. Profil : on prend de la hauteur, le court reste en fond, le logo s'efface */
-      k(A.top + vh * 0.4, 'court', at(COURT, 0, 2700, 2300), at(COURT, 0, 400, 0), { op: 0.35, lg: at(COURT, 0, 700, 0), ls: 0.6, la: 0, scat: 1 }),
-      /* 8. On s'envole vers la galerie (le logo se retire pour laisser la place aux images) */
-      k(G.top - vh * 0.7, 'gal', at(GAL, 0, -900, 3800), GAL, { op: 0.8, lg: GAL, ls: 0.6, la: 0, scat: 1 }),
-      k(G.top, 'gal', at(GAL, 0, 150, 2500), GAL, { gal: 1, lg: GAL, la: 0, scat: 1, par: 0 }),
-      k(G.top + GL, 'gal', at(GAL, 0, -60, 2250), GAL, { gal: 1, lg: GAL, la: 0, scat: 1, par: 0 }),
+      k(A.top + vh * 0.4, 'court', at(COURT, 0, 2700, 2300), at(COURT, 0, 400, 0), { op: 0.35, lg: at(COURT, 0, 700, 0), ls: 0.6, la: 0.8, scat: 0.25 }),
+      /* 8. On s'envole vers la galerie : le logo reste au cœur du globe, les images tournent autour */
+      k(G.top - vh * 0.7, 'gal', at(GAL, 0, -900, 3800), GAL, { op: 0.8, lg: GAL, ls: 1.2 }),
+      k(G.top, 'gal', at(GAL, 0, 150, 2500), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0 }),
+      k(G.top + GL, 'gal', at(GAL, 0, -60, 2250), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0 }),
       /* 9. Contact : les images se rangent, le logo revient */
       k(G.top + GL + vh * 0.75, 'gal', at(GAL, 0, 320, 1500), at(GAL, 0, 220, 0), { lg: at(GAL, 0, -40, 0), ls: 1 }),
       k(end + 1, 'gal', at(GAL, 0, 320, 1450), at(GAL, 0, 220, 0), { lg: at(GAL, 0, -40, 0), ls: 1 })
     ];
   }
-  const cam = { pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
+  const cam = { portal: 0, pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
   let lastZone = 'lac';
   function story(y) {
     if (!K) return;
@@ -330,13 +350,17 @@ async function start() {
     cam.ls = mix('ls'); cam.la = mix('la'); cam.par = mix('par'); cam.refl = mix('refl');
     cam.tgt.lerpVectors(a.tgt, b.tgt, t);
     cam.lg.lerpVectors(a.lg, b.lg, t);
+    cam.portal = Math.max(a.portal, b.portal);
+    if (b.jump) {
+      // le logo rejoint l'écran puis passe de l'autre côté : il apparaît dans la visionneuse, sur le court
+      const tj = clamp(t / 0.35, 0, 1);
+      if (tj < 1) { cam.lg.lerpVectors(a.lg, b.jump, ease(tj)); cam.ls = a.ls * (1 - 0.5 * tj); }
+      else { cam.lg.copy(b.lg); cam.ls = b.ls; }
+    }
     cam.pos.lerpVectors(a.pos, b.pos, t);
     cam.zones.clear(); cam.zones.add(a.z); cam.zones.add(b.z);
     cam.zone = t < 0.5 ? a.z : b.z;
-    if (cam.zone !== lastZone) {
-      if ((lastZone === 'chambre' && cam.zone === 'court') || (lastZone === 'court' && cam.zone === 'chambre')) document.dispatchEvent(new CustomEvent('scene-cut'));
-      lastZone = cam.zone;
-    }
+    lastZone = cam.zone;
     cam.galScroll = clamp((y - secs.galerie.top) / Math.max(1, secs.galerie.h - innerHeight), 0, 1);
     if (y > secs.apropos.top - innerHeight * 1.5) loadTextures();
   }
@@ -446,7 +470,11 @@ async function start() {
     logoPivot.position.copy(cam.lg);
     logoPivot.position.y += reduce ? 0 : Math.sin(time * 0.9) * 8 * cam.ls;
     logoPivot.scale.setScalar(cam.ls);
-    toCam.copy(camera.position).sub(logoPivot.position);
+    // un logo passé dans la visionneuse se tourne vers la caméra du court, pas vers celle de la chambre
+    const inPortal = cam.lg.x > 7000 && camera.position.x < 7000;
+    const pk = K?.find(q => q.cut);
+    if (pk) { portalCam.position.copy(pk.pos); portalCam.lookAt(pk.tgt); }
+    toCam.copy(inPortal ? portalCam.position : camera.position).sub(logoPivot.position);
     const yaw = Math.atan2(toCam.x, toCam.z), pitch = Math.atan2(toCam.y, Math.hypot(toCam.x, toCam.z));
     const mx = pointerIn && !reduce ? ndc.x : 0, my = pointerIn && !reduce ? ndc.y : 0;
     const idle = reduce ? 0 : Math.sin(time * 0.45) * 0.18;
@@ -470,7 +498,7 @@ async function start() {
     if (inLac) lac.update(reduce ? 0 : time, night.value, pxH);
     chambre.group.visible = cam.zones.has('chambre') || cam.zones.has('lac');
     if (chambre.group.visible) chambre.update(reduce ? 0 : time, night.value);
-    courtG.visible = cam.zones.has('court') || (cam.zones.has('gal') && cam.gal < 0.5 && cam.la < 0.5);
+    courtG.visible = cam.zones.has('court') || cam.zones.has('gal') && cam.gal < 0.5 || cam.portal > 0;
     if (courtG.visible) court.update(dt, cam.draw, night.value, reduce);
 
     /* reflet du logo dans le lac */
@@ -504,11 +532,31 @@ async function start() {
         const s = e * (1 + ud.hover * 0.12);
         m.scale.set(ud.w * s, ud.h * s, 1);
         ud.u.uHover.value = ud.hover; ud.u.uAlpha.value = e;
+        m.renderOrder = ud.front > 0 ? 20 : 5;     // les images de devant passent devant le logo, celles de derrière derrière
       });
     }
     lastGS = cam.galScroll || 0;
     if (!galleryLive && hovered) { hovered = null; document.body.dataset.ghover = ''; document.dispatchEvent(new CustomEvent('gallery-hover', { detail: null })); }
 
+    /* la visionneuse : on filme le court avec la caméra du plan suivant, dans une texture */
+    portal.visible = cam.portal > 0 && cam.zone === 'chambre';
+    if (portal.visible && pk) {
+      look.size(rtSize);
+      if (portalRT.width !== rtSize.x || portalRT.height !== rtSize.y) portalRT.setSize(rtSize.x, rtSize.y);
+      portalCam.fov = camera.fov; portalCam.aspect = camera.aspect; portalCam.near = camera.near; portalCam.far = camera.far; portalCam.updateProjectionMatrix();
+      const lv = lac.group.visible, cv = chambre.group.visible, mv = mirror.visible;
+      lac.group.visible = chambre.group.visible = mirror.visible = portal.visible = false;
+      logoPivot.visible = inPortal && cam.la > 0.01;
+      const ph = pU.uPxH.value; pU.uPxH.value = ph * rtSize.y / Math.max(1, H * renderer.getPixelRatio());  // points du logo à l'échelle de la texture
+      renderer.setRenderTarget(portalRT); renderer.setClearColor(0, 0); renderer.clear();
+      renderer.render(scene, portalCam);
+      pU.uPxH.value = ph;
+      renderer.setRenderTarget(null);
+      lac.group.visible = lv; chambre.group.visible = cv; mirror.visible = mv; portal.visible = true;
+      logoPivot.visible = !inPortal && cam.la > 0.01;
+    } else if (inPortal) logoPivot.visible = false;
+    /* pendant le mini-jeu, le décor derrière tourne au ralenti pour laisser toute la place à la balle */
+    if (document.body.classList.contains('racket') && (frames & 3)) return;
     look.render(scene, camera, night.value);
     if (!started) { started = true; root.classList.add('gl'); progress(1); document.dispatchEvent(new CustomEvent('stage-ready')); }
   }

@@ -126,7 +126,7 @@ export function buildCourt(night) {
   // le terrain autour : une pelouse, pour que le court ne flotte plus dans le vide
   const lawnS = new THREE.Shape().absarc(0, 0, 2600, 0, Math.PI * 2);
   lawnS.holes.push(new THREE.Path().moveTo(-FX, -FZ).lineTo(FX, -FZ).lineTo(FX, FZ).lineTo(-FX, FZ).lineTo(-FX, -FZ));
-  const lawn = new THREE.Mesh(new THREE.ShapeGeometry(lawnS, 48), L('#cfe8c4', '#2a2a2a'));
+  const lawn = new THREE.Mesh(new THREE.ShapeGeometry(lawnS, 48), L('#a6d99a', '#2a2a2a'));
   lawn.rotation.x = -Math.PI / 2; lawn.position.y = -4; deco.add(lawn);
   // chaise d'arbitre
   const chair = new THREE.Group(); chair.position.set(NET_W + 70, 0, 0); deco.add(chair);

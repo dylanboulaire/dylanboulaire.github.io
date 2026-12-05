@@ -1,7 +1,7 @@
 /* Le style graphique des décors, appliqué en un seul passage sur l'image rendue.
    Les décors (calque 0) sont dessinés dans une texture, stylisés, puis le logo et les images de la galerie (calque 1)
    sont dessinés nets par-dessus.
-   Styles : 0 brut · 1 anime (aplats et contours encrés) · 2 aquarelle (pinceau, pigment, papier) · 3 pixel (trame VHS). */
+   Styles : 0 brut · 1 anime (aplats et contours encrés) · 2 aquarelle (pinceau, pigment, papier) · 3 pixel (gros pixels sur écran cathodique). */
 import * as THREE from 'three';
 
 export const STYLES = ['brut', 'anime', 'aquarelle', 'pixel'];
@@ -13,7 +13,7 @@ export function createStyle(renderer, small) {
     uNight: { value: 0 }, uNear: { value: 8 }, uFar: { value: 16000 }, uPx: { value: 1 }
   };
   const mat = new THREE.ShaderMaterial({
-    uniforms, depthTest: false, depthWrite: false, blending: THREE.NoBlending,
+    uniforms, depthTest: true, depthWrite: true, depthFunc: THREE.AlwaysDepth, blending: THREE.NoBlending,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: `
       uniform sampler2D tColor, tDepth; uniform vec2 uRes; uniform float uStyle, uNight, uNear, uFar, uPx;
@@ -44,6 +44,7 @@ export function createStyle(renderer, small) {
       void main(){
         vec2 uv = vUv;
         vec4 c = px(uv);
+        gl_FragDepth = texture2D(tDepth, uv).x;      // la profondeur des décors : le logo peut passer derrière un mur
         vec3 ink = mix(vec3(.17, .16, .33), vec3(.88), uNight);
         if (uStyle < .5) { gl_FragColor = c; return; }
 
@@ -97,19 +98,39 @@ export function createStyle(renderer, small) {
           return;
         }
 
-        /* PIXEL : image en gros pixels, trame de Bayer et palette réduite, comme une vieille console sur un écran cathodique */
-        vec2 cell = floor(uv * uRes / uPx);
-        int bx = int(mod(cell.x, 4.)), by = int(mod(cell.y, 4.));
-        float bayer = 0.;
-        int idx = by * 4 + bx;
-        ${[0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v, i) => `if (idx == ${i}) bayer = ${(v / 16 + 1 / 32).toFixed(4)};`).join(' ')}
-        vec3 col = un(c);
-        float L = 5.;
-        vec3 q = floor(col * L + bayer) / L;
-        float g = floor(dot(col, vec3(.3, .59, .11)) * 4. + bayer) / 4.;
-        q = mix(q, vec3(g), uNight);
-        float a = step(bayer, c.a);
-        gl_FragColor = vec4(q * a, a);
+        /* PIXEL CRT : gros pixels vus sur un téléviseur cathodique. Chaque ligne de l'image est un faisceau
+           (plus épais quand c'est clair), les pixels bavent un peu à l'horizontale, et la grille de phosphores
+           rouge-vert-bleu se devine. Pas de trame de points : couleurs simplement réduites. */
+        vec2 lr = uRes / uPx;                       // résolution basse (celle de la texture)
+        vec2 p = uv * lr;
+        vec2 cell = floor(p), f = p - cell;
+        vec4 acc = vec4(0.); float aRow = 0.;
+        for (int j = -1; j <= 1; j++) {
+          vec4 row = vec4(0.); float wsum = 0.;
+          for (int i = -1; i <= 1; i++) {
+            float dxp = float(i) + .5 - f.x;
+            float w = exp(-dxp*dxp / .32);
+            row += px((cell + vec2(float(i), float(j)) + .5) / lr) * w; wsum += w;
+          }
+          row /= wsum;
+          float L = max(max(row.r, row.g), row.b);
+          float dyp = float(j) + .5 - f.y;
+          float sg = mix(.26, .42, L);              // le faisceau s'épaissit sur les zones claires
+          float beam = exp(-dyp*dyp / (2.*sg*sg)) / (sg * 2.2);
+          acc += row * beam;
+          if (j == 0) aRow = row.a;
+        }
+        vec3 col = acc.rgb;
+        col = floor(col * 14. + .5) / 14.;           // palette réduite, sans tramage
+        float m = mod(gl_FragCoord.x, 3.);
+        vec3 mask = m < 1. ? vec3(1., .72, .72) : m < 2. ? vec3(.72, 1., .72) : vec3(.72, .72, 1.);
+        mask = mix(mask, vec3(1.), .25);
+        col *= mask * 1.18;
+        vec3 glow = (px(uv + vec2(2., 0.) / lr) + px(uv - vec2(2., 0.) / lr) + px(uv + vec2(0., 2.) / lr) + px(uv - vec2(0., 2.) / lr)).rgb * .25;
+        col += glow * .1;
+        col = mix(col, vec3(dot(col, vec3(.3, .59, .11))), uNight);
+        float a = clamp(aRow, 0., 1.);
+        gl_FragColor = vec4(min(col, vec3(a * 1.15)), a);
       }`
   });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
@@ -123,7 +144,7 @@ export function createStyle(renderer, small) {
     rt?.dispose(); rt?.depthTexture?.dispose();
     rw = w; rh = h;
     rt = new THREE.WebGLRenderTarget(w, h, {
-      minFilter: pixel ? THREE.NearestFilter : THREE.LinearFilter, magFilter: pixel ? THREE.NearestFilter : THREE.LinearFilter,
+      minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
       depthBuffer: true, samples: pixel || small ? 0 : 4
     });
     rt.depthTexture = new THREE.DepthTexture(w, h);
@@ -133,15 +154,16 @@ export function createStyle(renderer, small) {
 
   return {
     get style() { return style; },
+    size(v) { return v.set(rw || 2, rh || 2); },
     set style(s) { style = s; rw = 0; },
     render(scene, camera, night) {
       renderer.getDrawingBufferSize(size);
       const pixel = style === 3;
-      const k = pixel ? 3 * renderer.getPixelRatio() : 1;  // un « pixel » = 3 points d'écran
+      const k = pixel ? Math.max(3, Math.round(4 * renderer.getPixelRatio())) : 1;  // un « pixel » = 4 points d'écran
       const w = Math.max(2, Math.round(size.x / k)), h = Math.max(2, Math.round(size.y / k));
       const t = target(w, h, pixel);
       uniforms.tColor.value = t.texture; uniforms.tDepth.value = t.depthTexture;
-      uniforms.uRes.value.set(pixel ? size.x : w, pixel ? size.y : h);
+      uniforms.uRes.value.set(pixel ? w * k : w, pixel ? h * k : h);
       uniforms.uPx.value = pixel ? k : renderer.getPixelRatio();
       uniforms.uStyle.value = style; uniforms.uNight.value = night;
       uniforms.uNear.value = camera.near; uniforms.uFar.value = camera.far;
@@ -155,7 +177,6 @@ export function createStyle(renderer, small) {
       // 3. le logo et la galerie, nets par-dessus
       camera.layers.set(1);
       const ac = renderer.autoClear; renderer.autoClear = false;
-      renderer.clearDepth();
       renderer.render(scene, camera);
       renderer.autoClear = ac;
       camera.layers.set(0);

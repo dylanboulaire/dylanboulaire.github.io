@@ -368,7 +368,7 @@ export function buildLac(night, small) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: night, uTime: time },
     vertexShader: `attribute float aSeed; uniform float uTime; varying float vA;
       void main(){ vec3 p = position; p.x += sin(uTime * .4 + aSeed * 50.) * 60.; p.y += sin(uTime * .7 + aSeed * 20.) * 30.; p.z += cos(uTime * .3 + aSeed * 9.) * 40.;
-        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(5000. / -mv.z, 2., 18.);
+        vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(1500. / -mv.z, 1., 5.);
         vA = pow(.5 + .5 * sin(uTime * 2. + aSeed * 40.), 3.); }`,
     fragmentShader: `uniform float uNight; varying float vA;
       void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; float a = pow(1. - d * 2., 2.) * vA * uNight;

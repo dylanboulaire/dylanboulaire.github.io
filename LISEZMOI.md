@@ -51,8 +51,18 @@ Conseil : un projet par client (EVA Bordeaux-Bègles, Birds Finance…), rôle �
 
 Les décors 3D passent par un filtre de style (`js/style.js`). Le logo et les images de la galerie restent nets par-dessus.
 Pour essayer un style, ajouter à l'adresse : `?style=anime`, `?style=aquarelle`, `?style=pixel` ou `?style=brut` (sans filtre).
-Le style par défaut se règle dans `js/stage.js` (aujourd'hui : anime).
+Le style par défaut se règle dans `js/stage.js` (aujourd'hui : pixel, rendu comme sur un téléviseur cathodique : faisceau, lignes de balayage, phosphores RVB).
 
 ## Écran de chargement
 
 Amorce de film : décompte 5 → 1 avec balayage circulaire (au moins 2 s), puis le logo apparaît et le moniteur s'allume.
+
+## Transitions
+
+- Lac → chambre : la caméra recule par la fenêtre, le logo entre derrière nous. Le logo respecte la profondeur : il passe derrière les murs.
+- Chambre → court : l'écran du bureau montre le court en direct (même caméra que le plan suivant). On plonge dedans jusqu'à ce qu'il remplisse le cadre, puis on bascule sur le vrai court : la coupe ne se voit pas. Le logo file dans l'écran et réapparaît sur le court.
+- Galerie : le logo reste au centre du globe.
+
+## Mini-jeu (« ace » ou trois clics sur le logo)
+
+La raquette amortit la balle : il faut donner un petit coup vers le haut à chaque rebond, sinon la balle s'arrête et c'est perdu. La raquette penche quand on la déplace de côté et envoie la balle de travers.
