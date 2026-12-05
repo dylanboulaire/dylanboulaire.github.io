@@ -79,11 +79,11 @@ async function start() {
   const trail = Array.from({ length: TRAIL }, () => V(1e5, 1e5, 0));
   const pU = {
     uTime: { value: 0 }, uAssemble: { value: reduce ? 1 : 0 }, uScatter: { value: 0 }, uSize: { value: step * 1.15 }, uPxH: { value: 500 },
-    uTrail: { value: trail }, uBurst: { value: new THREE.Vector2() }, uBurstT: { value: 99 }, uNight: night, uAlpha: { value: 1 }
+    uTrail: { value: trail }, uBurst: { value: new THREE.Vector2() }, uBurstT: { value: 99 }, uNight: night, uAlpha: { value: 1 }, uScale: { value: 1 }
   };
   const vertexShader = `
       attribute vec2 aUv; attribute float aSeed;
-      uniform float uTime, uAssemble, uScatter, uSize, uPxH, uBurstT;
+      uniform float uTime, uAssemble, uScatter, uSize, uPxH, uBurstT, uScale;
       uniform vec2 uBurst; uniform vec3 uTrail[${TRAIL}];
       varying vec2 vUv; varying float vSeed, vA, vZ;
       void main(){
@@ -99,11 +99,11 @@ async function start() {
           vec3 tr = uTrail[i];
           if (tr.z < .01) continue;
           vec2 d = p.xy - tr.xy; float dl = length(d);
-          float rad = (36. + 46.*tr.z) * n;
-          float f = pow(max(0., 1. - dl/rad), 2.) * tr.z;
+          float rad = (44. + 40.*tr.z) * n;
+          float f = pow(max(0., 1. - dl/rad), 3.) * tr.z;
           vec2 dir = d / max(dl, .001);
-          disp.xy += dir * f * 22. + vec2(-dir.y, dir.x) * f * 16.;
-          disp.z += (aSeed - .5) * f * 150. + f * 30.;
+          disp.xy += dir * f * 11. + vec2(-dir.y, dir.x) * f * 5.;   // une onde douce, pas une explosion
+          disp.z += f * 26. + (aSeed - .5) * f * 30.;
         }
         p += disp;
         float bt = uBurstT / .2, amp = bt * exp(1. - bt);
@@ -117,7 +117,7 @@ async function start() {
         vec4 mv = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
         float tw = .82 + .18*sin(uTime*3. + aSeed*60.);
-        gl_PointSize = min(uSize * uPxH / -mv.z * tw * (.7 + aSeed*.6), 26.);
+        gl_PointSize = clamp(uSize * uScale * uPxH / -mv.z * tw * (.7 + aSeed*.6), 1., 22.);   // les points suivent la taille du logo
         vUv = aUv; vSeed = aSeed; vZ = position.z / ${DEPTH}.;
         vA = (1. - uScatter*.85) * (.25 + .75*as);
       }`;
@@ -161,6 +161,21 @@ async function start() {
   const lac = buildLac(night, small); lac.group.position.copy(LAKE); scene.add(lac.group);
   const chambre = buildChambre(night, img); chambre.group.position.copy(ROOM); scene.add(chambre.group);
   const court = buildCourt(night); const courtG = new THREE.Group(); courtG.position.copy(COURT); courtG.add(court.group); scene.add(courtG);
+  /* Les lumières de chaque décor n'éclairent que lui : on les sort des groupes (leur nombre ne change jamais,
+     donc pas de recompilation des matériaux) et on règle leur intensité à chaque rendu. */
+  scene.updateMatrixWorld(true);
+  const lightsOf = grp => { const ls = []; grp.traverse(o => { if (o.isLight) ls.push(o); }); return ls; };
+  const roomLights = lightsOf(chambre.group), courtLights = lightsOf(courtG);
+  [...roomLights, ...courtLights].forEach(l => { scene.attach(l); if (l.target) { scene.attach(l.target); } });
+  const base = new Map();
+  [...roomLights, ...courtLights].forEach(l => base.set(l, l.intensity));
+  // en début d'image on rend aux lumières leur intensité réelle (les décors la font varier jour/nuit), puis on la relève
+  const restoreLights = () => base.forEach((v, l) => { l.intensity = v; });
+  const captureLights = () => base.forEach((v, l) => base.set(l, l.intensity));
+  function lightPass(room, courtOn) {
+    roomLights.forEach(l => { l.intensity = room ? base.get(l) : 0; });
+    courtLights.forEach(l => { l.intensity = courtOn ? base.get(l) : 0; });
+  }
   progress(0.7);
 
   /* ---------- L'écran du bureau est une fenêtre ouverte sur le court ----------
@@ -173,7 +188,7 @@ async function start() {
   const portalMat = new THREE.ShaderMaterial({
     uniforms: { tP: { value: portalRT.texture }, uNight: night },
     vertexShader: 'varying vec4 vC; void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); vC = gl_Position; }',
-    fragmentShader: 'uniform sampler2D tP; uniform float uNight; varying vec4 vC; void main(){ vec2 uv = vC.xy / vC.w * .5 + .5; vec4 c = texture2D(tP, uv); vec3 bg = mix(mix(vec3(.95,.88,.95), vec3(.62,.72,.95), uv.y), vec3(.03), uNight); gl_FragColor = vec4(c.rgb + bg * (1. - c.a), 1.); }'
+    fragmentShader: 'uniform sampler2D tP; uniform float uNight; varying vec4 vC; void main(){ vec2 uv = vC.xy / vC.w * .5 + .5; vec4 c = texture2D(tP, uv); vec3 bg = uv.y < .5 ? mix(vec3(.87,.9,.9), vec3(.59,.7,.845), uv.y * 2.) : mix(vec3(.59,.7,.845), vec3(.44,.6,.89), uv.y * 2. - 1.); bg = mix(bg, vec3(.03), uNight); gl_FragColor = vec4(c.rgb + bg * (1. - c.a), 1.); }'
   });
   const portal = new THREE.Mesh(new THREE.PlaneGeometry(187.5, 94), portalMat);
   portal.position.copy(ROOM).add(V(SCREEN.x, SCREEN.y, SCREEN.z - 0.4));
@@ -297,12 +312,13 @@ async function start() {
     const U = S.univers, P = S.projets, C = S.terrain, A = S.apropos, G = S.galerie;
     const UL = Math.max(1, U.h - vh), PL = Math.max(1, P.h - vh), CL = Math.max(1, C.h - vh), GL = Math.max(1, G.h - vh);
     const end = Math.max(G.top + GL + vh, document.documentElement.scrollHeight - vh);
-    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, portal: 0, cut: false, jump: null, ...o });
+    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, portal: 0, bill: 0, cut: false, ...o });
     const lakeFar = at(LAKE, 0, 60, -2000);
     const lakeLogo = at(LAKE, 0, 135, 0);
     const roomLogo = V(100, 205, 0);
     const shelf = V(-700, 220, 200);
     const courtTop = at(COURT, 0, 320, 0);
+    const LS_TOP = 1.1, DV = 80, LS_DIVE = LS_TOP * DV / (2350 - 320);   // même taille apparente des deux côtés de la coupe
     const tall = camera.aspect < 0.95;
     return [
       /* 1. Accueil : le lac, le logo posé au-dessus de l'eau */
@@ -318,11 +334,12 @@ async function start() {
       /* 4. Les cassettes : face à l'étagère */
       k(P.top, 'chambre', V(420, 240, 200), shelf, { lg: V(-380, 340, 330), ls: 0.42, la: 1, par: 0.6 }),
       k(P.top + PL, 'chambre', V(380, 230, 180), shelf, { lg: V(-380, 340, 330), ls: 0.42, la: 1, par: 0.6 }),
-      /* 5. Le logo file vers l'écran de montage et y entre ; on le suit dans la visionneuse */
-      k(C.top - vh * 0.25, 'chambre', at(SC, 0, 10, 330), SC, { lg: at(SC, 0, 0, 70), ls: 0.09, par: 0.3, portal: 1 }),
-      k(C.top + CL * 0.06, 'chambre', at(SC, 0, 0, 118), SC, { lg: courtTop, ls: 1.1, par: 0, portal: 1, jump: at(SC, 0, 0, 2) }),
+      /* 5. On plonge dans l'écran de montage, qui montre le court en direct. Le logo nous accompagne, toujours
+         au même endroit du cadre : quand on passe sur le vrai court, il est exactement là où il était. */
+      k(C.top - vh * 0.25, 'chambre', at(SC, 0, 10, 330), SC, { lg: at(SC, 0, 10 - DV * 10 / 330, 330 - DV), ls: LS_DIVE, par: 0, bill: 1, portal: 1 }),
+      k(C.top + CL * 0.06, 'chambre', at(SC, 0, 0, 118), SC, { lg: at(SC, 0, 0, 118 - DV), ls: LS_DIVE, par: 0, bill: 1, portal: 1 }),
       /* 6. On est passé de l'autre côté de l'écran : le même plan, mais en vrai. On descend sur le terrain */
-      k(C.top + CL * 0.06 + 1, 'court', at(COURT, 0, 2350, 1), at(COURT, 0, -300, 0), { lg: courtTop, ls: 1.1, par: 0, cut: true }),
+      k(C.top + CL * 0.06 + 1, 'court', at(COURT, 0, 2350, 1), at(COURT, 0, -300, 0), { lg: courtTop, ls: LS_TOP, par: 0, bill: 1, cut: true }),
       k(C.top + CL * 0.3, 'court', at(COURT, 0, 1000, 1500), at(COURT, 0, -200, 0), { lg: at(COURT, 0, 170, 60), ls: 0.55 }),
       k(C.top + CL * 0.65, 'court', at(COURT, 0, -90, 920), at(COURT, 0, -230, -250), { lg: at(COURT, 0, -60, -120), ls: 0.5 }),
       k(C.top + CL, 'court', at(COURT, 0, 2050, 760), at(COURT, 0, -260, -40), { lg: at(COURT, 0, 160, 0), ls: 0.6 }),
@@ -337,7 +354,7 @@ async function start() {
       k(end + 1, 'gal', at(GAL, 0, 320, 1450), at(GAL, 0, 220, 0), { lg: at(GAL, 0, -40, 0), ls: 1 })
     ];
   }
-  const cam = { portal: 0, pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
+  const cam = { portal: 0, bill: 0, pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
   let lastZone = 'lac';
   function story(y) {
     if (!K) return;
@@ -351,12 +368,7 @@ async function start() {
     cam.tgt.lerpVectors(a.tgt, b.tgt, t);
     cam.lg.lerpVectors(a.lg, b.lg, t);
     cam.portal = Math.max(a.portal, b.portal);
-    if (b.jump) {
-      // le logo rejoint l'écran puis passe de l'autre côté : il apparaît dans la visionneuse, sur le court
-      const tj = clamp(t / 0.35, 0, 1);
-      if (tj < 1) { cam.lg.lerpVectors(a.lg, b.jump, ease(tj)); cam.ls = a.ls * (1 - 0.5 * tj); }
-      else { cam.lg.copy(b.lg); cam.ls = b.ls; }
-    }
+    cam.bill = mix('bill');
     cam.pos.lerpVectors(a.pos, b.pos, t);
     cam.zones.clear(); cam.zones.add(a.z); cam.zones.add(b.z);
     cam.zone = t < 0.5 ? a.z : b.z;
@@ -441,11 +453,12 @@ async function start() {
   const clock = new THREE.Clock();
   let lastOp = -1, slow = 0, frames = 0;
   const mouseL = new THREE.Vector2(1e5, 1e5);
-  const toCam = V(), wp = V(), outV = V(), tmpT = V();
+  const toCam = V(), wp = V(), outV = V(), tmpT = V(), eul = new THREE.Euler();
   resize();
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+    restoreLights();
     story(scrollY);   // le défilement est déjà adouci par Lenis : pas de second lissage
     if (Math.abs(cam.op - lastOp) > 0.002) { lastOp = cam.op; canvas.style.opacity = cam.op.toFixed(3); }
 
@@ -470,15 +483,19 @@ async function start() {
     logoPivot.position.copy(cam.lg);
     logoPivot.position.y += reduce ? 0 : Math.sin(time * 0.9) * 8 * cam.ls;
     logoPivot.scale.setScalar(cam.ls);
-    // un logo passé dans la visionneuse se tourne vers la caméra du court, pas vers celle de la chambre
-    const inPortal = cam.lg.x > 7000 && camera.position.x < 7000;
     const pk = K?.find(q => q.cut);
     if (pk) { portalCam.position.copy(pk.pos); portalCam.lookAt(pk.tgt); }
-    toCam.copy(inPortal ? portalCam.position : camera.position).sub(logoPivot.position);
+    toCam.copy(camera.position).sub(logoPivot.position);
     const yaw = Math.atan2(toCam.x, toCam.z), pitch = Math.atan2(toCam.y, Math.hypot(toCam.x, toCam.z));
     const mx = pointerIn && !reduce ? ndc.x : 0, my = pointerIn && !reduce ? ndc.y : 0;
     const idle = reduce ? 0 : Math.sin(time * 0.45) * 0.18;
     logoPivot.rotation.set(-pitch * 0.85 - my * 0.3, yaw * 0.85 + mx * 0.55 + idle, 0);
+    if (cam.bill > 0.001) {
+      // pendant la plongée, le logo fait face à l'objectif (comme un titre incrusté) : il est identique avant et après la coupe
+      tmpQ.copy(camera.quaternion).multiply(qa.setFromEuler(eul.set(-my * 0.3, mx * 0.55 + idle, 0)));
+      logoPivot.quaternion.slerp(tmpQ, cam.bill);
+    }
+    pU.uScale.value = cam.ls / 1.45;
     pU.uAlpha.value = cam.la;
 
     /* traînée de la souris dans le repère du logo */
@@ -538,6 +555,7 @@ async function start() {
     lastGS = cam.galScroll || 0;
     if (!galleryLive && hovered) { hovered = null; document.body.dataset.ghover = ''; document.dispatchEvent(new CustomEvent('gallery-hover', { detail: null })); }
 
+    captureLights();
     /* la visionneuse : on filme le court avec la caméra du plan suivant, dans une texture */
     portal.visible = cam.portal > 0 && cam.zone === 'chambre';
     if (portal.visible && pk) {
@@ -546,15 +564,14 @@ async function start() {
       portalCam.fov = camera.fov; portalCam.aspect = camera.aspect; portalCam.near = camera.near; portalCam.far = camera.far; portalCam.updateProjectionMatrix();
       const lv = lac.group.visible, cv = chambre.group.visible, mv = mirror.visible;
       lac.group.visible = chambre.group.visible = mirror.visible = portal.visible = false;
-      logoPivot.visible = inPortal && cam.la > 0.01;
-      const ph = pU.uPxH.value; pU.uPxH.value = ph * rtSize.y / Math.max(1, H * renderer.getPixelRatio());  // points du logo à l'échelle de la texture
+      const lgv = logoPivot.visible; logoPivot.visible = false;
+      lightPass(false, true);
       renderer.setRenderTarget(portalRT); renderer.setClearColor(0, 0); renderer.clear();
       renderer.render(scene, portalCam);
-      pU.uPxH.value = ph;
       renderer.setRenderTarget(null);
-      lac.group.visible = lv; chambre.group.visible = cv; mirror.visible = mv; portal.visible = true;
-      logoPivot.visible = !inPortal && cam.la > 0.01;
-    } else if (inPortal) logoPivot.visible = false;
+      lac.group.visible = lv; chambre.group.visible = cv; mirror.visible = mv; portal.visible = true; logoPivot.visible = lgv;
+    }
+    lightPass(cam.zone !== 'court' && cam.zone !== 'gal', cam.zone === 'court' || cam.zone === 'gal');
     /* pendant le mini-jeu, le décor derrière tourne au ralenti pour laisser toute la place à la balle */
     if (document.body.classList.contains('racket') && (frames & 3)) return;
     look.render(scene, camera, night.value);

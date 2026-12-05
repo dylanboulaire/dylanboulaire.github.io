@@ -67,7 +67,7 @@ function scrollToY(top, smooth = true) {
 function setMode(m) {
   root.dataset.mode = m;
   const b = $('#modeBtn');
-  b.textContent = m === 'nuit' ? 'Nuit [on]' : 'Nuit [off]';
+  b.querySelector('.sw-l').textContent = m === 'nuit' ? 'Nuit' : 'Aube';
   b.setAttribute('aria-pressed', m === 'nuit');
   $('meta[name=theme-color]').content = m === 'nuit' ? '#000000' : '#ebe6f5';
   try { localStorage.setItem('mode', m); } catch (e) {}
@@ -496,12 +496,18 @@ function measureLens(Ln) {
 function setupLenses() {
   if (!fine || reduce) return;
   $$('.fx-lens').forEach(splitLetters);
+  $$('.cap h3').forEach(el => { splitLetters(el); lenses[lenses.length - 1].live = el.closest('.cap'); });
 }
 function lensFrame(vx, vy) {
   if (document.body.classList.contains('racket')) return;
   const sp = Math.min(Math.hypot(vx, vy), 40);
   for (const Ln of lenses) {
-    const top = Ln.top - scrollY, left = Ln.left;
+    let top = Ln.top - scrollY, left = Ln.left;
+    if (Ln.live) {
+      // les titres des chaînes glissent avec le défilement : on lit leur position, seulement quand ils sont visibles
+      if (+getComputedStyle(Ln.live).opacity < 0.2 && !Ln.active) continue;
+      const r = Ln.el.getBoundingClientRect(); top = r.top; left = r.left;
+    }
     const near = mx > left - LR && mx < left + Ln.w + LR && my > top - LR && my < top + Ln.h + LR;
     if (!near && !Ln.active) continue;
     let moving = false;
@@ -683,14 +689,15 @@ function physics(W, H) {
     const off = dx / reach;                               // -1 bord gauche, 0 centre, 1 bord droit
     // comme en vrai : une raquette immobile amortit la balle, il faut donner un petit coup vers le haut
     const hit = Math.max(0, -rk.vy);
-    const out = ball.vy * 0.5 + hit * 1.25;
+    const out = ball.vy * 0.74 + hit * 1.1;
     ball.vy = -clamp(out, 0, 25);
     const tilt = rk.tilt + off * 0.25;                    // bord du tamis ou raquette penchée : la balle part de côté
     ball.vx = ball.vx * 0.3 + Math.sin(tilt) * Math.abs(ball.vy) * 0.9 + rk.vx * 0.2 + (Math.random() - 0.5) * (0.4 + level * 0.04);
     ball.spin = (Math.random() - 0.5) * Math.min(level, 30) * 0.02 + rk.vx * 0.01;
     ball.y = rk.y - ball.r - 6; ball.sq = 1; flashT = 0.35;
-    if (-ball.vy < 7.5) { ball.dead = true; for (let i = 0; i < 4; i++) sparks.push({ x: ball.x, y: rk.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, life: 0.6 }); }
-    else {
+    // elle ne rebondit quasiment plus : morte
+    if (-ball.vy < 3.2) { ball.dead = true; for (let i = 0; i < 4; i++) sparks.push({ x: ball.x, y: rk.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, life: 0.6 }); }
+    else if (hit > 1.2) {                     // seul un vrai coup de raquette compte comme jongle
       juggles++; setScore();
       $('#rkN').classList.remove('pop'); void $('#rkN').offsetWidth; $('#rkN').classList.add('pop');
       if (juggles % 10 === 0) { $('#rkMsg').textContent = juggles === 10 ? 'Dix ! Ça devient sérieux.' : juggles === 20 ? 'Vingt. Respect.' : `${juggles} jongles !`; setTimeout(() => { if (state === 'play') $('#rkMsg').textContent = ''; }, 1400); }

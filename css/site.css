@@ -389,3 +389,11 @@ html.gl .bigmark{visibility:hidden}
 
 /* la souris disparaît : seule la fumée lumineuse suit le pointeur */
 @media (pointer:fine){html.gl,html.gl *{cursor:none!important}}
+
+/* interrupteur Aube / Nuit : un vrai bouton, qu'on voit cliquable */
+.mode-sw{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:99px;background:color-mix(in srgb,var(--bg) 55%,transparent);backdrop-filter:blur(6px);transition:border-color .3s,background .3s,transform .2s}
+.mode-sw:hover{border-color:var(--ink);transform:translateY(-1px)}
+.mode-sw .sw-track{position:relative;display:block;width:34px;height:18px;border-radius:99px;background:linear-gradient(90deg,#ffd9a8,#c9bdf1);transition:background .5s}
+.mode-sw .sw-knob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff6dd;box-shadow:0 0 8px 2px rgba(255,214,150,.8);transition:transform .45s cubic-bezier(.5,1.6,.4,1),background .4s,box-shadow .4s}
+:root[data-mode=nuit] .mode-sw .sw-track{background:#2a2a2a}
+:root[data-mode=nuit] .mode-sw .sw-knob{transform:translateX(16px);background:#f2f2f2;box-shadow:inset -4px -2px 0 0 #9a9a9a,0 0 8px 1px rgba(255,255,255,.4)}

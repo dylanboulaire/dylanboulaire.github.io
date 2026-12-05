@@ -50,7 +50,7 @@ export function buildChambre(night, logoImg) {
   sun.shadow.bias = -0.0015; sun.shadow.normalBias = 1.5; sun.shadow.radius = 4;
   const fill = new THREE.DirectionalLight('#f1e9ff', 0.55); fill.position.set(500, 500, 900);
   const lampLight = new THREE.PointLight('#ffd59a', 1.6, 700, 0);   // la lampe de bureau
-  lampLight.position.set(120, FLOOR + 360, -380);
+  lampLight.position.set(50, FLOOR + 360, -360);
   const pendLight = new THREE.PointLight('#ffe7c2', 0.6, 900, 0);    // la suspension
   pendLight.position.set(60, CEIL - 260, 80);
   g.add(hemi, sun, sun.target, fill, lampLight, pendLight);
@@ -275,10 +275,11 @@ export function buildChambre(night, logoImg) {
   add(new THREE.PlaneGeometry(4, 160), M('#a99bff', '#ffffff', { basic: true }), 424, FLOOR + 110, -254);
 
   /* Lampe de bureau articulée */
-  cyl(30, 34, 10, lampM, 30, FLOOR + 247, -420);
-  const arm = cyl(4, 4, 150, lampM, 45, FLOOR + 315, -420); arm.rotation.z = -0.3;
-  const shade = cyl(18, 44, 52, lampM, 82, FLOOR + 385, -420); shade.rotation.z = 0.9;
-  sph(12, M('#fff3c4', '#ffffff', { basic: true }), 95, FLOOR + 372, -420);
+  // posée à gauche de l'écran, l'abat-jour tourné vers le clavier (sans toucher le moniteur)
+  cyl(30, 34, 10, lampM, -25, FLOOR + 247, -400);
+  const arm = cyl(4, 4, 150, lampM, -10, FLOOR + 315, -400); arm.rotation.z = -0.3;
+  const shade = cyl(18, 44, 52, lampM, 24, FLOOR + 385, -385); shade.rotation.z = 0.9;
+  sph(12, M('#fff3c4', '#ffffff', { basic: true }), 37, FLOOR + 372, -385);
 
   /* Chaise de bureau, rangée de côté pour laisser voir l'écran */
   const chairM = M('#4b4f7a', '#3d3d3d'), metal = M('#c9c9d6', '#6a6a6a');
