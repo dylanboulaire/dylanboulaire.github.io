@@ -25,6 +25,38 @@ function scrollToY(top, smooth = true) {
   else scrollTo({ top, behavior: 'auto' });
 }
 
+/* ---------------- Écran de chargement : la bande se charge, puis le moniteur s'allume ----------------
+   La progression suit le vrai chargement (polices, données, scène 3D) ; au plus tard après 8 s, on allume quand même. */
+(() => {
+  const boot = $('.boot');
+  if (!boot || reduce) { root.classList.add('booted'); boot?.remove(); document.dispatchEvent(new CustomEvent('boot-done')); return; }
+  boot.classList.add('js');
+  const pct = $('#bootPct'), tc = $('#bootTc'), t0 = performance.now();
+  let real = 0.08, shown = 0, done = false, fonts = false, ready = false;
+  document.fonts?.ready.then(() => { fonts = true; real = Math.max(real, 0.25); });
+  document.addEventListener('boot-progress', e => { real = Math.max(real, e.detail); });
+  document.addEventListener('stage-ready', () => { ready = true; real = 1; });
+  setTimeout(() => { ready = true; fonts = true; real = 1; }, 8000);
+  function step() {
+    const el = performance.now() - t0;
+    const creep = Math.min(0.92, real + (1 - Math.exp(-el / 2500)) * 0.18);
+    shown += ((ready && fonts ? 1 : Math.max(real, creep)) - shown) * 0.12;
+    boot.style.setProperty('--p', shown.toFixed(3));
+    pct.textContent = String(Math.round(shown * 100)).padStart(3, '0') + ' %';
+    const f = Math.floor(el / 40);
+    tc.textContent = `00:00:${p2(Math.floor(f / 25) % 60)}:${p2(f % 25)}`;
+    if (!done && ready && fonts && shown > 0.985 && el > 900) { done = true; finish(); return; }
+    requestAnimationFrame(step);
+  }
+  function finish() {
+    boot.style.setProperty('--p', 1); pct.textContent = '100 %';
+    boot.classList.add('on');
+    setTimeout(() => { root.classList.add('booted'); document.dispatchEvent(new CustomEvent('boot-done')); }, 380);
+    setTimeout(() => boot.remove(), 1500);
+  }
+  requestAnimationFrame(step);
+})();
+
 /* ---------------- Ambiance Aube / Nuit ---------------- */
 function setMode(m) {
   root.dataset.mode = m;
@@ -128,14 +160,20 @@ function render(fromFilter) {
   arc.innerHTML = view.map((p, i) => {
     const c = COLORS[p.categorie] || '#e9e4f0', long = (p.titre || '').length > 11 ? ' long' : '';
     return `<button class="tape" data-i="${i}" style="--c:${c}" aria-label="${esc(p.titre)}, ${esc(p.categorie)} ${esc(p.annee)}">
-      <span class="tape-shell"></span>
-      <span class="tape-in"><span class="tape-face">
-        <span class="tape-top"><b></b><span>Home video</span><span>${esc(p.annee)}</span></span>
-        <span class="tape-art"><img src="${esc(p.couverture)}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async"></span>
-        <span class="tape-title${long}">${esc(p.titre)}</span>
-        <span class="tape-foot"><span class="vhs">VHS</span><span>${esc(p.categorie)}</span><span>SP</span></span>
-      </span><span class="tape-glare"></span><span class="tape-dim" style="position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;border-radius:3px"></span></span>
-      <span class="tape-spine">${esc(p.titre)} · DB</span>
+      <span class="tape-shadow"></span>
+      <span class="tape-in">
+        <span class="tf tape-face front">
+          <span class="tape-top"><b></b><span>Home video</span><span>${esc(p.annee)}</span></span>
+          <span class="tape-art"><img src="${esc(p.couverture)}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async"></span>
+          <span class="tape-title${long}">${esc(p.titre)}</span>
+          <span class="tape-foot"><span class="vhs">VHS</span><span>${esc(p.categorie)}</span><span>SP</span></span>
+          <span class="tape-glare"></span><span class="tape-dim"></span>
+        </span>
+        <span class="tf tape-back"><span class="tape-top"><b></b><span>${esc(p.client || '')}</span></span><span class="bk-title">${esc(p.titre)}</span><span class="bk-txt">${esc(p.resume || '')}</span><span class="bk-meta">${esc([p.role, p.annee].filter(Boolean).join(' · '))}</span><span class="bk-bar"></span></span>
+        <span class="tf spine l"><b></b><span>${esc(p.titre)}</span><i>DB</i></span>
+        <span class="tf spine r"><span>Home video · ${esc(p.categorie)}</span></span>
+        <span class="tf lid t"></span><span class="tf lid b"></span>
+      </span>
     </button>`;
   }).join('');
   tapes = [...arc.children].map(el => ({ el, dim: el.querySelector('.tape-dim') }));
@@ -156,21 +194,22 @@ function sizeArc() {
 }
 addEventListener('resize', () => { sizeArc(); layoutTapes(true); });
 
-function range() { return Math.max(1, tapesSec.offsetHeight - innerHeight); }
+function range() { return Math.max(1, (L.projets ? L.projets.h : tapesSec.offsetHeight) - innerHeight); }
+const tapesTop = () => L.projets ? L.projets.top : tapesSec.offsetTop;
 function scrollTarget() {
   const n = view.length; if (n < 2) return 0;
-  const p = clamp((scrollY - tapesSec.offsetTop) / range(), 0, 1);
+  const p = clamp((scrollY - tapesTop()) / range(), 0, 1);
   return p * (n - 1);
 }
 let lastSnap = 0;
 function goTo(i) {
   const n = view.length; if (!n) return;
   i = clamp(i, 0, n - 1); lastSnap = i;
-  const top = tapesSec.offsetTop + (n < 2 ? 0 : i / (n - 1) * range());
+  const top = tapesTop() + (n < 2 ? 0 : i / (n - 1) * range());
   scrollToY(top);
 }
 
-let current = -1;
+let current = -1, clockT = 0;
 function layoutTapes(force) {
   const n = view.length;
   tapes.forEach(({ el, dim }, i) => {
@@ -180,7 +219,9 @@ function layoutTapes(force) {
     const ang = o * TH;
     const x = Math.sin(ang) * R, y = (1 - Math.cos(ang)) * R * 0.55;
     const z = -Math.min(a, 4) * 70;
-    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateZ(${(ang * 57.3 * 0.8).toFixed(2)}deg) rotateY(${clamp(-o * 14, -40, 40).toFixed(2)}deg) scale(${(1 - Math.min(a, 3) * 0.05).toFixed(3)})`;
+    // un léger trois-quarts pour qu'on voie la tranche de chaque boîte, un peu plus marqué loin du centre
+    const yaw = 22 + clamp(-o * 16, -45, 45) + (a < 0.5 && !reduce ? Math.sin(clockT * 0.9) * 6 * (1 - a * 2) : 0);
+    el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateZ(${(ang * 57.3 * 0.8).toFixed(2)}deg) rotateY(${yaw.toFixed(2)}deg) scale(${(1 - Math.min(a, 3) * 0.05).toFixed(3)})`;
     el.style.zIndex = String(100 - Math.round(a * 10));
     dim.style.opacity = (Math.min(a, 3) * (root.dataset.mode === 'nuit' ? 0.24 : 0.2)).toFixed(3);
   });
@@ -246,7 +287,7 @@ function snapSoon() {
   snapT = setTimeout(() => {
     if (drag || reduce) return;
     const n = view.length; if (n < 2) return;
-    const raw = (scrollY - tapesSec.offsetTop) / range();
+    const raw = (scrollY - tapesTop()) / range();
     if (raw <= 0.001 || raw >= 0.999) return;
     const t = raw * (n - 1), diff = t - lastSnap;
     const r = diff > 0.08 ? Math.ceil(t - 0.08) : diff < -0.08 ? Math.floor(t + 0.08) : Math.round(t);
@@ -333,16 +374,25 @@ addEventListener('keydown', e => {
   else if ($('#sheet').classList.contains('open')) $('#close').click();
 });
 
-/* ---------------- Curseur, profil, galerie, court ---------------- */
+/* ---------------- Mesures en cache : on ne lit jamais la mise en page pendant l'animation ---------------- */
+const L = {};
+function measureAll() {
+  ['top', 'univers', 'projets', 'terrain', 'apropos', 'galerie'].forEach(id => { const el = document.getElementById(id); if (el) L[id] = { top: el.offsetTop, h: el.offsetHeight }; });
+  if (bioEl) { const r = bioEl.getBoundingClientRect(); L.bio = { top: r.top + scrollY, h: r.height }; const b0 = bioEl.offsetTop; words.forEach(w => { w.y = w.el.offsetTop - b0; }); }
+  lenses.forEach(measureLens);
+}
+new ResizeObserver(() => measureAll()).observe(document.body);
+document.fonts && document.fonts.ready.then(() => measureAll());
+
+/* ---------------- Curseur, profil, galerie ---------------- */
 if (fine) root.classList.add('fx');
 const cLabel = $('#cLabel');
-let rx = mx, ry = my, lx = mx, ly = my, t = 0;
-const clouds = $$('.cloud');
+let lx = mx, ly = my;
 
 let lastOver = null;
 function updateCursor(el) {
   if (!el) return;
-  let label = '', drag = false;
+  let label = '';
   if (el.closest('.tape.on')) label = '[ Lire la cassette ]';
   else if (el.closest('.tape')) label = '[ Sélectionner ]';
   else if (el.closest('.tapes-pin') && !el.closest('button,a')) label = '[ Glisser / défiler ]';
@@ -352,30 +402,29 @@ function updateCursor(el) {
   cLabel.classList.toggle('on', !!label);
 }
 document.addEventListener('pointerover', e => { lastOver = e.target; updateCursor(lastOver); });
-setInterval(() => { if (fine && lastOver) updateCursor(document.elementFromPoint(mx, my) || lastOver); }, 150);
 
 /* Profil : la cassette du portrait tourne avec le défilement et la souris, un clic la retourne ;
    la bio s'allume mot à mot en passant au milieu de l'écran */
-const bioEl = $('#bio'), portrait = $('#portrait'), profile = $('#apropos');
+const bioEl = $('#bio'), portrait = $('#portrait');
 let words = [], flipped = false, flipA = 0;
 function buildBio(text) {
   bioEl.setAttribute('aria-label', text);
   bioEl.innerHTML = text.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : `<span class="w" aria-hidden="true">${esc(w)}</span>`).join('');
-  words = [...bioEl.querySelectorAll('.w')].map(el => ({ el, o: -1 }));
+  words = [...bioEl.querySelectorAll('.w')].map(el => ({ el, o: -1, y: 0 }));
+  measureAll();
 }
 portrait.addEventListener('click', () => { flipped = !flipped; });
 function bioFrame(nx, ny) {
-  const pr = profile.getBoundingClientRect();
-  if (pr.bottom < 0 || pr.top > innerHeight) return;
-  const p = clamp((innerHeight - pr.top) / (innerHeight + pr.height), 0, 1);
+  const A = L.apropos; if (!A || scrollY + innerHeight < A.top || scrollY > A.top + A.h) return;
+  const p = clamp((scrollY + innerHeight - A.top) / (innerHeight + A.h), 0, 1);
   flipA += ((flipped ? 180 : 0) - flipA) * 0.1;
   portrait.style.transform = `rotateY(${((p - 0.5) * 60 + nx * 40 + flipA).toFixed(2)}deg) rotateX(${(-ny * 14 + (p - 0.5) * -8).toFixed(2)}deg)`;
-  const br = bioEl.getBoundingClientRect();
-  if (br.bottom < 0 || br.top > innerHeight) return;
+  if (!L.bio) return;
+  const bt = L.bio.top - scrollY;
+  if (bt + L.bio.h < 0 || bt > innerHeight) return;
   const line = innerHeight * 0.72;
   for (const w of words) {
-    const top = w.el.offsetTop + br.top;
-    const o = reduce ? 1 : +clamp(0.3 + (line - top) / (innerHeight * 0.18), 0.3, 1).toFixed(2);
+    const o = reduce ? 1 : +clamp(0.3 + (line - (bt + w.y)) / (innerHeight * 0.18), 0.3, 1).toFixed(2);
     if (o !== w.o) { w.o = o; w.el.style.setProperty('--wo', o); }
   }
 }
@@ -395,18 +444,18 @@ document.addEventListener('gallery-hover', e => {
 });
 document.addEventListener('open-project', e => { location.hash = e.detail; });
 
-/* Univers : une légende par décor, et un changement de chaîne (neige) entre deux décors */
-const univ = $('#univers'), caps = $$('.cap'), univCh = $('#univCh');
-const BEATS = [0.13, 0.45, 0.84], CUTS = [0.3, 0.64];
-let lastBeat = -1, lastRaw = null;
-function univFrame() {
-  const L = Math.max(1, univ.offsetHeight - innerHeight), raw = (scrollY - univ.offsetTop) / L;
-  if (lastRaw !== null && CUTS.some(c => (lastRaw - c) * (raw - c) < 0)) channelSwitch();
-  lastRaw = raw;
-  if (raw < -0.3 || raw > 1.3) return;
-  caps.forEach((c, i) => { const o = clamp(1 - Math.abs(raw - BEATS[i]) / 0.13, 0, 1); c.style.setProperty('--o', o.toFixed(3)); });
-  const beat = raw < CUTS[0] ? 0 : raw < CUTS[1] ? 1 : 2;
-  if (beat !== lastBeat) { lastBeat = beat; univCh.textContent = `Chaîne ${p2(beat + 1)} / 03 · ${['Dehors', 'Chez moi', 'Le court'][beat]}`; }
+/* Les décors : une légende par chaîne, et la neige du changement de chaîne quand on plonge dans l'écran */
+const caps = $$('.cap').map(el => ({ el, sec: el.closest('section').id, at: +el.dataset.at, span: +(el.dataset.span || 0.3), o: -1 }));
+document.addEventListener('scene-cut', () => channelSwitch());
+function capsFrame() {
+  for (const c of caps) {
+    const S = L[c.sec]; if (!S) continue;
+    let o;
+    if (c.sec === 'top') o = clamp(1 - scrollY / (innerHeight * 0.45), 0, 1);
+    else { const raw = (scrollY - S.top) / Math.max(1, S.h - innerHeight); o = clamp(1 - Math.abs(raw - c.at) / c.span, 0, 1); }
+    o = +o.toFixed(3);
+    if (o !== c.o) { c.o = o; c.el.style.setProperty('--o', o); }
+  }
 }
 
 /* Loupe liquide : sous la souris, les lettres des grands titres gonflent, s'écartent et se dédoublent en couleurs */
@@ -428,29 +477,30 @@ function splitLetters(el) {
     } else if (c.nodeType === 1 && c.tagName !== 'BR') walk(c);
   });
   walk(el);
-  const L = { el, letters: [...el.querySelectorAll('.lc')].map(s => ({ s, x: 0, y: 0, k: 0, cx: 0, cy: 0 })), active: false };
-  measure(L); lenses.push(L);
+  const Ln = { el, letters: [...el.querySelectorAll('.lc')].map(s => ({ s, x: 0, y: 0, k: 0, cx: 0, cy: 0 })), active: false, top: 0, left: 0, w: 0, h: 0 };
+  measureLens(Ln); lenses.push(Ln);
 }
-function measure(L) {
-  const r = L.el.getBoundingClientRect();
-  L.letters.forEach(o => { const q = o.s.getBoundingClientRect(); o.cx = q.left - r.left + q.width / 2 - o.x; o.cy = q.top - r.top + q.height / 2 - o.y; });
+/* positions des lettres mesurées une fois (au repos), relatives au document */
+function measureLens(Ln) {
+  Ln.letters.forEach(o => { o.s.style.transform = ''; o.s.style.textShadow = ''; o.x = o.y = o.k = 0; });
+  const r = Ln.el.getBoundingClientRect();
+  Ln.top = r.top + scrollY; Ln.left = r.left; Ln.w = r.width; Ln.h = r.height;
+  Ln.letters.forEach(o => { const q = o.s.getBoundingClientRect(); o.cx = q.left - r.left + q.width / 2; o.cy = q.top - r.top + q.height / 2; });
 }
 function setupLenses() {
   if (!fine || reduce) return;
   $$('.fx-lens').forEach(splitLetters);
-  document.fonts && document.fonts.ready.then(() => lenses.forEach(measure));
 }
-addEventListener('resize', () => lenses.forEach(L => { L.letters.forEach(o => { o.s.style.transform = ''; o.s.style.textShadow = ''; o.x = o.y = o.k = 0; }); measure(L); }));
 function lensFrame(vx, vy) {
   if (document.body.classList.contains('racket')) return;
   const sp = Math.min(Math.hypot(vx, vy), 40);
-  for (const L of lenses) {
-    const r = L.el.getBoundingClientRect();
-    const near = mx > r.left - LR && mx < r.right + LR && my > r.top - LR && my < r.bottom + LR;
-    if (!near && !L.active) continue;
+  for (const Ln of lenses) {
+    const top = Ln.top - scrollY, left = Ln.left;
+    const near = mx > left - LR && mx < left + Ln.w + LR && my > top - LR && my < top + Ln.h + LR;
+    if (!near && !Ln.active) continue;
     let moving = false;
-    for (const o of L.letters) {
-      const dx = r.left + o.cx - mx, dy = r.top + o.cy - my, d = Math.hypot(dx, dy);
+    for (const o of Ln.letters) {
+      const dx = left + o.cx - mx, dy = top + o.cy - my, d = Math.hypot(dx, dy);
       const f = near && d < LR ? (1 - d / LR) ** 2 : 0;
       const tx = f ? dx / (d || 1) * f * 24 - vx * f * 0.7 : 0, ty = f ? dy / (d || 1) * f * 20 - vy * f * 0.7 : 0, tk = f * 0.38;
       o.x += (tx - o.x) * 0.16; o.y += (ty - o.y) * 0.16; o.k += (tk - o.k) * 0.16;
@@ -461,31 +511,36 @@ function lensFrame(vx, vy) {
         o.s.style.textShadow = s > 0.3 ? `${(-s).toFixed(1)}px 0 rgba(255,40,110,.55),${s.toFixed(1)}px 0 rgba(40,200,255,.55)` : '';
       } else if (o.s.style.transform) { o.s.style.transform = ''; o.s.style.textShadow = ''; o.x = o.y = o.k = 0; }
     }
-    L.active = moving;
+    Ln.active = moving;
   }
 }
 
+let pmx2 = mx, pmy2 = my, cursorTick = 0, pinO = 1;
+const tapesPin = $('.tapes-pin');
 function frame() {
-  t += 0.004;
-  const vx = mx - pmx, vy = my - pmy; pmx = mx; pmy = my;
-  rx += (mx - rx) * 0.22; ry += (my - ry) * 0.22; lx += (mx - lx) * 0.06; ly += (my - ly) * 0.06;
+  const vx = mx - pmx2, vy = my - pmy2; pmx2 = mx; pmy2 = my;
+  lx += (mx - lx) * 0.06; ly += (my - ly) * 0.06;
   const nx = lx / innerWidth - 0.5, ny = ly / innerHeight - 0.5;
   if (fine) {
-    cLabel.style.transform = `translate(${mx + 14}px,${my + 12}px)`;
+    if (vx || vy || cLabel.classList.contains('on')) cLabel.style.transform = `translate(${mx + 14}px,${my + 12}px)`;
     lensFrame(vx, vy);
-  }
-  if (!reduce) {
-    clouds.forEach((c, i) => { const k = (i + 1) * 12; c.style.transform = `translate(${(-nx * k + Math.sin(t + i * 2) * 22).toFixed(1)}px,${(-ny * k + Math.cos(t * 0.8 + i) * 16 - scrollY * 0.04 * (i + 1)).toFixed(1)}px) rotate(${(Math.sin(t * 0.5 + i) * 6).toFixed(2)}deg)`; });
+    if (++cursorTick % 12 === 0 && lastOver) updateCursor(document.elementFromPoint(mx, my) || lastOver);
   }
   /* Cassettes (seulement quand elles sont à l'écran) */
-  const tr = tapesSec.getBoundingClientRect();
-  if (tapes.length && tr.top < innerHeight && tr.bottom > 0) {
+  clockT += 1 / 60;
+  if (tapes.length && L.projets && scrollY + innerHeight > L.projets.top && scrollY < L.projets.top + L.projets.h) {
     target = scrollTarget();
     pos += (target - pos) * (reduce ? 1 : 0.14);
     layoutTapes(false);
   }
-  univFrame();
+  /* les cassettes s'effacent quand on quitte la section, pendant que la caméra file vers l'écran */
+  if (L.projets) {
+    const o = +clamp(1 - (scrollY - (L.projets.top + L.projets.h - innerHeight)) / (innerHeight * 0.3), 0, 1).toFixed(3);
+    if (o !== pinO) { pinO = o; tapesPin.style.opacity = o; tapesPin.style.visibility = o ? '' : 'hidden'; }
+  }
+  capsFrame();
   bioFrame(nx, ny);
+  if (court.on) rally();
 }
 function loop(time) {
   lenis?.raf(time);
@@ -495,52 +550,156 @@ function loop(time) {
 requestAnimationFrame(loop);
 updateBars();
 
-/* ---------------- Easter egg tennis : « ace » au clavier, ou 3 touches rapides sur le logo ---------------- */
+/* ---------------- Easter egg : jongler avec une balle de tennis ----------------
+   « ace » au clavier, ou trois clics rapides sur le logo. La raquette est vue de trois quarts, on fait rebondir
+   la balle le plus longtemps possible ; si elle tombe en bas de l'écran, on clique pour resservir. Record gardé. */
 const cv = $('#court'), cx = cv.getContext('2d'), court = { on: false };
-const SC = ['0', '15', '30', '40'];
-let ball, pts, last = { x: 0, y: 0, t: 0 }, vel = { x: 0, y: 0 }, typed = '';
+let ball, juggles = 0, best = 0, state = 'off', rk = { x: 0, y: 0, vx: 0, vy: 0, tilt: 0, px: 0, py: 0 }, typed = '', flashT = 0, sparks = [];
+try { best = +localStorage.getItem('jongles') || 0; } catch (e) {}
 addEventListener('keydown', e => { if (e.target.matches('input,textarea')) return; typed = (typed + e.key.toLowerCase()).slice(-3); if (typed === 'ace') startRally(); });
 document.addEventListener('logo-triple', startRally);
 { let taps = 0, tapT = 0; $('.lens').addEventListener('click', () => { const n = performance.now(); taps = n - tapT < 900 ? taps + 1 : 1; tapT = n; if (taps >= 3) { taps = 0; startRally(); } }); }
-addEventListener('pointermove', e => { const n = performance.now(), dt = Math.max(n - last.t, 8); vel = { x: (e.clientX - last.x) / dt * 16, y: (e.clientY - last.y) / dt * 16 }; last = { x: e.clientX, y: e.clientY, t: n }; });
-addEventListener('pointerdown', e => { if (court.on && Math.hypot(e.clientX - ball.x, e.clientY - ball.y) < 70) hit(0, -14 - Math.random() * 4); });
+cv.addEventListener('pointerdown', e => { if (state === 'lost' || state === 'ready') serve(); });
+$('#rkQuit').onclick = () => endRally();
+let DPR = 1;
 function startRally() {
   if (court.on) return;
-  court.on = true; pts = 0;
-  cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-  ball = { x: innerWidth / 2, y: innerHeight * 0.6, vx: (Math.random() - 0.5) * 6, vy: -12, r: 16 };
-  cv.classList.add('on'); document.body.classList.add('racket');
-  showScore('Service ! Renvoie la balle avec la souris · Échap pour quitter');
-  rally();
+  court.on = true; lastT = 0; acc = 0;
+  DPR = Math.min(devicePixelRatio, 2);
+  cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  rk.x = rk.px = mx; rk.y = rk.py = my;
+  cv.classList.add('on'); document.body.classList.add('racket'); $('#rkHud').classList.add('on'); $('#rkQuit').classList.add('on');
+  lenis?.stop(); document.body.style.overflow = 'hidden';
+  state = 'ready'; setScore();
+  $('#rkMsg').innerHTML = 'Jongle avec la balle : garde-la en l’air avec la raquette.<br><small>[ Cliquer pour servir · Échap pour quitter ]</small>';
 }
-function showScore(s) { $('#score').textContent = s; $('#score').classList.add('on'); }
-function hit(vx, vy) {
-  ball.vx = vx + (Math.random() - 0.5) * 4; ball.vy = Math.min(vy, -11); pts++;
-  if (pts >= 4) { showScore('Jeu, set et match. Merci pour l’échange !'); setTimeout(endRally, 2200); } else showScore(`${SC[pts]} – 0`);
+function serve() {
+  juggles = 0; state = 'play'; flashT = 0; sparks = [];
+  ball = { x: clamp(rk.x, 80, innerWidth - 80) + (Math.random() - 0.5) * 40, y: -30, vx: (Math.random() - 0.5) * 1.5, vy: 2, r: 15, spin: 0, a: 0, sq: 0 };
+  $('#rkMsg').innerHTML = '';
+  setScore();
 }
-function endRally() { court.on = false; cv.classList.remove('on'); document.body.classList.remove('racket'); setTimeout(() => $('#score').classList.remove('on'), 1200); }
-function drawRacket() {
-  const ink = getComputedStyle(root).getPropertyValue('--ink').trim() || '#212b45';
-  cx.save(); cx.translate(mx, my); cx.rotate(clamp(vel.x * 0.03, -0.6, 0.6) - 0.35); cx.strokeStyle = ink; cx.fillStyle = ink;
-  cx.lineWidth = 1; cx.globalAlpha = 0.55;
-  for (let i = -3; i <= 3; i++) { cx.beginPath(); cx.moveTo(i * 5, -25); cx.lineTo(i * 5, 25); cx.stroke(); cx.beginPath(); cx.moveTo(-18, i * 6.5); cx.lineTo(18, i * 6.5); cx.stroke(); }
-  cx.globalAlpha = 1; cx.lineWidth = 4; cx.beginPath(); cx.ellipse(0, 0, 20, 28, 0, 0, 7); cx.stroke();
-  cx.beginPath(); cx.moveTo(-6, 26); cx.lineTo(0, 40); cx.lineTo(6, 26); cx.stroke(); cx.fillRect(-3.5, 40, 7, 34); cx.restore();
+function setScore() {
+  $('#rkN').textContent = juggles;
+  $('#rkBest').textContent = `Record ${best}`;
+}
+function endRally() {
+  court.on = false; state = 'off';
+  cv.classList.remove('on'); document.body.classList.remove('racket'); $('#rkHud').classList.remove('on'); $('#rkQuit').classList.remove('on');
+  document.body.style.overflow = ''; if (!$('#sheet').classList.contains('open')) lenis?.start();
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+}
+function lose() {
+  state = 'lost';
+  const rec = juggles > best;
+  if (rec) { best = juggles; try { localStorage.setItem('jongles', best); } catch (e) {} }
+  setScore();
+  const msg = juggles === 0 ? 'Raté ! La balle est tombée.' : rec ? `Nouveau record : ${juggles} jongle${juggles > 1 ? 's' : ''} !` : `Balle perdue après ${juggles} jongle${juggles > 1 ? 's' : ''}.`;
+  $('#rkMsg').innerHTML = `${msg}<br><small>[ Cliquer pour resservir · Échap pour quitter ]</small>`;
+}
+/* la raquette, vue de trois quarts : le tamis est une ellipse aplatie, le manche vient vers nous */
+const HEAD_RX = 62, HEAD_RY = 22;
+function drawRacket(ink, nightMode) {
+  const { x, y, tilt } = rk;
+  cx.save(); cx.translate(x, y); cx.rotate(tilt);
+  // ombre portée
+  cx.fillStyle = 'rgba(0,0,0,.12)'; cx.beginPath(); cx.ellipse(10, 40, HEAD_RX * 0.9, HEAD_RY * 0.7, 0, 0, 7); cx.fill();
+  // manche et cœur, qui descendent vers le bas (vers nous), plus larges en approchant
+  cx.fillStyle = ink;
+  cx.beginPath(); cx.moveTo(-16, HEAD_RY - 4); cx.lineTo(-6, HEAD_RY + 30); cx.lineTo(6, HEAD_RY + 30); cx.lineTo(16, HEAD_RY - 4); cx.lineTo(9, HEAD_RY - 2); cx.lineTo(0, HEAD_RY + 18); cx.lineTo(-9, HEAD_RY - 2); cx.closePath(); cx.fill();
+  const g = cx.createLinearGradient(-9, 0, 9, 0); g.addColorStop(0, ink); g.addColorStop(0.5, nightMode ? '#9a9a9a' : '#4b5683'); g.addColorStop(1, ink);
+  cx.fillStyle = g; cx.beginPath(); cx.moveTo(-6, HEAD_RY + 28); cx.lineTo(6, HEAD_RY + 28); cx.lineTo(10, HEAD_RY + 112); cx.lineTo(-10, HEAD_RY + 112); cx.closePath(); cx.fill();
+  cx.fillStyle = nightMode ? '#ededed' : '#f08a6c'; cx.fillRect(-10.5, HEAD_RY + 78, 21, 6);
+  // épaisseur du cadre
+  cx.strokeStyle = ink; cx.lineWidth = 7; cx.beginPath(); cx.ellipse(0, 5, HEAD_RX, HEAD_RY, 0, 0, Math.PI); cx.stroke();
+  // tamis
+  cx.save(); cx.beginPath(); cx.ellipse(0, 0, HEAD_RX - 3, HEAD_RY - 2, 0, 0, 7); cx.clip();
+  cx.fillStyle = nightMode ? 'rgba(255,255,255,.08)' : 'rgba(255,255,255,.35)'; cx.fillRect(-HEAD_RX, -HEAD_RY, HEAD_RX * 2, HEAD_RY * 2);
+  const vib = flashT > 0 ? Math.sin(flashT * 60) * flashT * 3 : 0;
+  cx.strokeStyle = nightMode ? 'rgba(255,255,255,.55)' : 'rgba(33,43,69,.45)'; cx.lineWidth = 1;
+  for (let i = -6; i <= 6; i++) { cx.beginPath(); cx.moveTo(i * 9.5, -HEAD_RY); cx.quadraticCurveTo(i * 9.5 + vib, 0, i * 9.5, HEAD_RY); cx.stroke(); }
+  for (let j = -3; j <= 3; j++) { cx.beginPath(); cx.moveTo(-HEAD_RX, j * 6.2); cx.quadraticCurveTo(0, j * 6.2 + vib * 0.5, HEAD_RX, j * 6.2); cx.stroke(); }
+  // ombre de la balle sur le tamis : plus elle est proche, plus elle est nette
+  if (ball && state === 'play') {
+    const h = y - ball.y, k = clamp(1 - h / 420, 0, 1);
+    if (h > -10 && Math.abs(ball.x - x) < HEAD_RX + 30) { cx.fillStyle = `rgba(0,0,0,${(0.08 + k * 0.25).toFixed(3)})`; cx.beginPath(); cx.ellipse(ball.x - x, 2, ball.r * (1.6 - k * 0.6), ball.r * 0.45 * (1.6 - k * 0.6), 0, 0, 7); cx.fill(); }
+  }
+  cx.restore();
+  cx.strokeStyle = ink; cx.lineWidth = 5; cx.beginPath(); cx.ellipse(0, 0, HEAD_RX, HEAD_RY, 0, 0, 7); cx.stroke();
+  cx.strokeStyle = nightMode ? '#ededed' : '#f08a6c'; cx.lineWidth = 1.5; cx.beginPath(); cx.ellipse(0, 0, HEAD_RX - 1, HEAD_RY - 1, 0, Math.PI * 1.1, Math.PI * 1.9); cx.stroke();
+  cx.restore();
+}
+function drawBall(nightMode) {
+  const b = ball;
+  // traînée
+  cx.fillStyle = nightMode ? 'rgba(255,255,255,.08)' : 'rgba(217,236,63,.18)';
+  for (let i = 1; i <= 4; i++) { cx.beginPath(); cx.arc(b.x - b.vx * i * 1.6, b.y - b.vy * i * 1.6, b.r * (1 - i * 0.15), 0, 7); cx.fill(); }
+  cx.save(); cx.translate(b.x, b.y);
+  const sq = b.sq; cx.scale(1 + sq * 0.25, 1 - sq * 0.25);
+  cx.rotate(b.a);
+  const g = cx.createRadialGradient(-b.r * 0.35, -b.r * 0.4, 1, 0, 0, b.r);
+  if (nightMode) { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#9a9a9a'); } else { g.addColorStop(0, '#f3ff8a'); g.addColorStop(0.7, '#d4e83a'); g.addColorStop(1, '#a9bb1f'); }
+  cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, b.r, 0, 7); cx.fill();
+  cx.lineWidth = 2; cx.strokeStyle = 'rgba(255,255,255,.9)';
+  cx.beginPath(); cx.arc(-b.r * 1.15, 0, b.r * 0.85, -0.85, 0.85); cx.stroke();
+  cx.beginPath(); cx.arc(b.r * 1.15, 0, b.r * 0.85, Math.PI - 0.85, Math.PI + 0.85); cx.stroke();
+  cx.restore();
+}
+/* physique à pas fixe (60 par seconde), pour que le jeu ait la même vitesse sur un écran 60 Hz ou 144 Hz */
+let acc = 0, lastT = 0;
+function physics(W, H) {
+  rk.px = rk.x; rk.py = rk.y;
+  rk.x += (mx - rk.x) * 0.55; rk.y += (my - rk.y) * 0.55;
+  rk.vx = rk.x - rk.px; rk.vy = rk.y - rk.py;
+  rk.tilt += (clamp(rk.vx * 0.012, -0.35, 0.35) - rk.tilt) * 0.2;
+  flashT = Math.max(0, flashT - 1 / 60);
+  sparks.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life -= 0.04; });
+  sparks = sparks.filter(p => p.life > 0);
+  if (state !== 'play') return;
+  const level = Math.min(juggles, 60);
+  const grav = 0.36 + level * 0.006;       // ça tombe un peu plus vite à chaque jongle
+  ball.vy += grav; ball.vx *= 0.995;
+  ball.vx += ball.spin * 0.04;
+  ball.x += ball.vx; ball.y += ball.vy;
+  ball.a += ball.vx * 0.05 + ball.spin * 0.1;
+  ball.sq *= 0.82;
+  if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) * 0.8; }
+  if (ball.x > W - ball.r) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx) * 0.8; }
+  // contact : la balle descend et traverse le plan du tamis, à l'intérieur de l'ellipse
+  const prevY = ball.y - ball.vy;
+  const dx = ball.x - rk.x;
+  const reach = HEAD_RX + ball.r * 0.4;
+  if (ball.vy > rk.vy - 1 && prevY + ball.r <= rk.py + 6 && ball.y + ball.r >= rk.y - 4 && Math.abs(dx) < reach) {
+    const off = dx / reach;                               // -1 bord gauche, 0 centre, 1 bord droit
+    const lift = Math.max(0, -rk.vy) * 0.55;               // un coup de poignet vers le haut fait monter plus haut
+    ball.vy = -clamp(10.5 + lift + level * 0.05, 9, 24);
+    ball.vx = ball.vx * 0.4 + off * (3 + level * 0.06) + rk.vx * 0.35 + rk.tilt * 6 + (Math.random() - 0.5) * (0.6 + level * 0.05);
+    ball.spin = (Math.random() - 0.5) * Math.min(level, 30) * 0.02;
+    ball.y = rk.y - ball.r - 5; ball.sq = 1; flashT = 0.35;
+    juggles++; setScore();
+    $('#rkN').classList.remove('pop'); void $('#rkN').offsetWidth; $('#rkN').classList.add('pop');
+    if (juggles % 10 === 0) { $('#rkMsg').textContent = juggles === 10 ? 'Dix ! Ça devient sérieux.' : juggles === 20 ? 'Vingt. Respect.' : `${juggles} jongles !`; setTimeout(() => { if (state === 'play') $('#rkMsg').textContent = ''; }, 1400); }
+    for (let i = 0; i < 8; i++) sparks.push({ x: ball.x, y: rk.y, vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4, life: 1 });
+  }
+  if (ball.y - ball.r > H + 20) lose();
 }
 function rally() {
-  if (!court.on) return;
   const W = innerWidth, H = innerHeight;
-  ball.vy += 0.38; ball.x += ball.vx; ball.y += ball.vy;
-  if (ball.x < ball.r || ball.x > W - ball.r) { ball.vx *= -0.9; ball.x = clamp(ball.x, ball.r, W - ball.r); }
-  if (ball.y < ball.r) ball.vy = Math.abs(ball.vy) * 0.8;
-  if (Math.hypot(mx - ball.x, my - ball.y) < ball.r + 24 && ball.vy > -2 && pts < 4) hit(vel.x * 0.6, Math.min(vel.y * 0.6, -12));
-  if (ball.y > H + 40) { showScore('Faute ! La balle est sortie.'); setTimeout(endRally, 900); return; }
+  const now = performance.now();
+  acc += Math.min(0.1, lastT ? (now - lastT) / 1000 : 1 / 60); lastT = now;
+  while (acc >= 1 / 60) { physics(W, H); acc -= 1 / 60; }
+  const nightMode = root.dataset.mode === 'nuit';
+  const ink = nightMode ? '#ededed' : '#212b45';
   cx.clearRect(0, 0, W, H);
-  cx.beginPath(); cx.ellipse(ball.x, H - 8, ball.r * (1 - Math.min(1, (H - ball.y) / H) * 0.6), 4, 0, 0, 7); cx.fillStyle = 'rgba(0,0,0,.12)'; cx.fill();
-  cx.save(); cx.translate(ball.x, ball.y); cx.rotate((ball.a = (ball.a || 0) + ball.vx * 0.03));
-  cx.beginPath(); cx.arc(0, 0, ball.r, 0, 7); cx.fillStyle = '#d9ec3f'; cx.fill();
-  cx.lineWidth = 2; cx.strokeStyle = '#fff'; cx.beginPath(); cx.arc(-ball.r * 1.1, 0, ball.r * 0.8, -0.9, 0.9); cx.stroke(); cx.beginPath(); cx.arc(ball.r * 1.1, 0, ball.r * 0.8, Math.PI - 0.9, Math.PI + 0.9); cx.stroke(); cx.restore();
-  drawRacket();
-  requestAnimationFrame(rally);
+  const play = state === 'play';
+  if (play && ball.y < -ball.r) {
+    // la balle est sortie par le haut : une flèche montre où elle va retomber
+    cx.fillStyle = ink; cx.beginPath(); cx.moveTo(ball.x, 66); cx.lineTo(ball.x - 8, 80); cx.lineTo(ball.x + 8, 80); cx.closePath(); cx.fill();
+  }
+  const behind = play && ball.y < rk.y;   // la balle au-dessus du tamis est dessinée devant la raquette
+  if (behind) drawRacket(ink, nightMode);
+  if (play) drawBall(nightMode);
+  if (!behind) drawRacket(ink, nightMode);
+  sparks.forEach(p => { cx.fillStyle = nightMode ? `rgba(255,255,255,${p.life})` : `rgba(240,138,108,${p.life})`; cx.fillRect(p.x, p.y, 3, 3); });
 }
 console.log('%c[ Psst. Tape « ace » sur le site. ]', 'font:13px monospace');

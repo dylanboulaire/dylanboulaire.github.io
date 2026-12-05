@@ -37,7 +37,8 @@ export function buildLac(night, small) {
   });
 
   /* L'eau */
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 6000), new THREE.ShaderMaterial({
+  // l'eau et la rive s'arrêtent avant le mur de la chambre (z = 1740 dans ce repère)
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 4740).translate(0, 630, 0), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uNight: night, uTime: time },
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `
@@ -62,7 +63,7 @@ export function buildLac(night, small) {
 
   /* La rive : une bande d'herbe au premier plan */
   const SHORE = 380;
-  const bank = new THREE.Mesh(new THREE.PlaneGeometry(9000, 2400), new THREE.ShaderMaterial({
+  const bank = new THREE.Mesh(new THREE.PlaneGeometry(9000, 2940).translate(0, -270, 0), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uNight: night },
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
     fragmentShader: `

@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 
 const FLOOR = -300;
+/* La fenêtre (centre de l'ouverture) et le centre de la visionneuse de l'écran de montage, repère de la chambre */
+export const WINDOW = { x: -260, y: 260, z: -510 };
+export const SCREEN = { x: 250, y: 124, z: -419 };
 
 export function buildChambre(night, logoImg) {
   const g = new THREE.Group();
@@ -21,31 +24,30 @@ export function buildChambre(night, logoImg) {
   const sun = new THREE.DirectionalLight('#fff4e6', 1.6); sun.position.set(-400, 900, 700);
   g.add(hemi, sun, sun.target);
 
-  /* La pièce */
-  const wallA = M('#d3c9f3', '#151515'), wallB = M('#c3b6ef', '#101010'), floorM = M('#efe3d8', '#1c1c1c');
+  /* La pièce, fermée : on y entre par la fenêtre */
+  const wallA = M('#d3c9f3', '#151515'), wallB = M('#c3b6ef', '#101010'), floorM = M('#efe3d8', '#1c1c1c'), ceilM = M('#e4ddf6', '#0c0c0c');
   box(1400, 20, 1000, floorM, 0, FLOOR - 10, 0);
-  box(1400, 920, 20, wallA, 0, FLOOR + 460, -510);
-  box(20, 920, 1000, wallB, -710, FLOOR + 460, 0);
+  box(1440, 20, 1040, ceilM, 0, FLOOR + 930, 0);
+  // mur du fond percé d'une fenêtre (ouverture 360 × 300 centrée sur WINDOW)
+  const wx0 = WINDOW.x - 180, wx1 = WINDOW.x + 180, wy0 = WINDOW.y - 150, wy1 = WINDOW.y + 150, top = FLOOR + 920;
+  box(wx0 + 720, 920, 20, wallA, (-720 + wx0) / 2, FLOOR + 460, -510);
+  box(720 - wx1, 920, 20, wallA, (720 + wx1) / 2, FLOOR + 460, -510);
+  box(360, wy0 - FLOOR, 20, wallA, WINDOW.x, (FLOOR + wy0) / 2, -510);
+  box(360, top - wy1, 20, wallA, WINDOW.x, (wy1 + top) / 2, -510);
+  box(20, 920, 1040, wallB, -710, FLOOR + 460, 0);
+  box(20, 920, 1040, wallB, 710, FLOOR + 460, 0);
+  box(1440, 920, 20, wallA, 0, FLOOR + 460, 510);
   box(1400, 14, 6, M('#ffffff', '#2a2a2a'), 0, FLOOR + 7, -497);
   cyl(330, 330, 4, M('#f4c9d8', '#232323'), 40, FLOOR + 2, 140, g, 48);
 
-  /* Fenêtre : un petit ciel */
-  const winMat = new THREE.ShaderMaterial({
-    uniforms: { uNight: night },
-    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-    fragmentShader: `uniform float uNight; varying vec2 vUv;
-      void main(){
-        vec3 aube = mix(vec3(.98,.86,.9), vec3(.62,.77,.96), vUv.y);
-        float star = step(.995, fract(sin(dot(floor(vUv*60.), vec2(12.9898,78.233)))*43758.5453));
-        vec3 nuit = vec3(.03) + star*.8;
-        gl_FragColor = vec4(mix(aube, nuit, uNight), 1.);
-      }`
-  });
-  add(new THREE.PlaneGeometry(360, 300), winMat, -260, FLOOR + 560, -499);
+  /* Fenêtre : cadre et rebord ; derrière, le vrai lac */
   const frame = M('#ffffff', '#3a3a3a');
-  box(380, 14, 14, frame, -260, FLOOR + 717, -496); box(380, 14, 14, frame, -260, FLOOR + 403, -496);
-  box(14, 314, 14, frame, -443, FLOOR + 560, -496); box(14, 314, 14, frame, -77, FLOOR + 560, -496);
-  box(8, 300, 8, frame, -260, FLOOR + 560, -494); box(380, 18, 40, frame, -260, FLOOR + 396, -485);
+  box(380, 14, 30, frame, WINDOW.x, wy1 + 7, -500); box(380, 14, 30, frame, WINDOW.x, wy0 - 7, -500);
+  box(14, 314, 30, frame, wx0 - 7, WINDOW.y, -500); box(14, 314, 30, frame, wx1 + 7, WINDOW.y, -500);
+  box(400, 18, 50, frame, WINDOW.x, wy0 - 14, -480);
+  // voilage léger sur les côtés
+  const curtain = M('#f7f0fb', '#262626');
+  [-1, 1].forEach(sd => { const c = box(70, 360, 6, curtain, WINDOW.x + sd * 225, WINDOW.y + 20, -488); c.scale.z = 1; });
 
   /* Affiche du logo au mur */
   const pc = document.createElement('canvas'); pc.width = 256; pc.height = 340;
@@ -71,15 +73,31 @@ export function buildChambre(night, logoImg) {
   box(320, 190, 14, dark, 250, FLOOR + 390, -428);
   const sc = document.createElement('canvas'); sc.width = 512; sc.height = 300;
   const sg = sc.getContext('2d');
-  sg.fillStyle = '#14172a'; sg.fillRect(0, 0, 512, 300);
-  const grd = sg.createLinearGradient(0, 0, 512, 160); grd.addColorStop(0, '#9fc4ef'); grd.addColorStop(0.6, '#c9bdf1'); grd.addColorStop(1, '#f4e2ee');
-  sg.fillStyle = grd; sg.fillRect(110, 14, 292, 150);
-  sg.drawImage(logoImg, 232, 40, 50, 60);
-  sg.fillStyle = '#1d2138'; sg.fillRect(0, 176, 512, 124);
   const cols = ['#e0505f', '#a99bff', '#e2bd62', '#62c2d4', '#86c48f', '#f08a6c'];
-  for (let tr = 0; tr < 4; tr++) { let x = 20; while (x < 500) { const w = 30 + Math.random() * 90; sg.fillStyle = cols[(tr * 3 + Math.floor(x)) % cols.length]; sg.globalAlpha = 0.85; sg.fillRect(x, 190 + tr * 26, Math.min(w, 500 - x), 18); x += w + 6; } }
-  sg.globalAlpha = 1;
-  const screenTex = new THREE.CanvasTexture(sc); screenTex.colorSpace = THREE.SRGBColorSpace;
+  const clips = [];
+  for (let tr = 0; tr < 4; tr++) { let x = 20; while (x < 500) { const w = 30 + Math.random() * 90; clips.push([x, 190 + tr * 26, Math.min(w, 500 - x), cols[(tr * 3 + Math.floor(x)) % cols.length]]); x += w + 6; } }
+  /* La visionneuse montre le court vu du dessus : c'est par là qu'on y plonge */
+  const drawScreen = nv => {
+    sg.fillStyle = nv ? '#0a0a0a' : '#14172a'; sg.fillRect(0, 0, 512, 300);
+    const vx = 96, vy = 12, vw = 320, vh = 160;
+    if (nv) { sg.fillStyle = '#000'; sg.fillRect(vx, vy, vw, vh); }
+    else {
+      const grd = sg.createLinearGradient(0, vy, 0, vy + vh); grd.addColorStop(0, '#9fc4ef'); grd.addColorStop(0.48, '#c9bdf1'); grd.addColorStop(0.85, '#f4e2ee'); grd.addColorStop(1, '#ebe6f5');
+      sg.fillStyle = grd; sg.fillRect(vx, vy, vw, vh);
+    }
+    const ch = 107, cw = ch * 658 / 1426, cx = vx + vw / 2, cy = vy + vh / 2, sw = cw * 494 / 658, sv = ch * 768 / 1426;
+    sg.fillStyle = nv ? 'rgba(255,255,255,.06)' : 'rgba(107,128,219,.32)'; sg.fillRect(cx - cw / 2, cy - ch / 2, cw, ch);
+    sg.strokeStyle = nv ? '#ededed' : '#ffffff'; sg.lineWidth = 1.2;
+    sg.strokeRect(cx - cw / 2, cy - ch / 2, cw, ch); sg.strokeRect(cx - sw / 2, cy - ch / 2, sw, ch);
+    sg.beginPath(); sg.moveTo(cx - sw / 2, cy - sv / 2); sg.lineTo(cx + sw / 2, cy - sv / 2); sg.moveTo(cx - sw / 2, cy + sv / 2); sg.lineTo(cx + sw / 2, cy + sv / 2);
+    sg.moveTo(cx, cy - sv / 2); sg.lineTo(cx, cy + sv / 2); sg.stroke();
+    sg.strokeStyle = nv ? '#ededed' : '#212b45'; sg.lineWidth = 1.6; sg.beginPath(); sg.moveTo(cx - cw * 0.6, cy); sg.lineTo(cx + cw * 0.6, cy); sg.stroke();
+    sg.fillStyle = nv ? '#111' : '#1d2138'; sg.fillRect(0, 176, 512, 124);
+    clips.forEach(([x, y, w, c]) => { sg.fillStyle = nv ? '#8a8a8a' : c; sg.globalAlpha = 0.85; sg.fillRect(x, y, w, 18); });
+    sg.globalAlpha = 1;
+  };
+  drawScreen(0);
+  const screenTex = new THREE.CanvasTexture(sc); screenTex.colorSpace = THREE.SRGBColorSpace; screenTex.anisotropy = 4;
   add(new THREE.PlaneGeometry(300, 176), new THREE.MeshBasicMaterial({ map: screenTex }), 250, FLOOR + 390, -420);
   const playhead = add(new THREE.PlaneGeometry(2, 66), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 250, FLOOR + 335, -419);
   box(170, 8, 56, M('#e4dcf3', '#444444'), 240, FLOOR + 245, -300);
@@ -110,11 +128,16 @@ export function buildChambre(night, logoImg) {
   box(40, 26, 20, camM, -30, 48, -10, camBody);
   const rec = add(new THREE.SphereGeometry(5, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff3b5c' }), 45, 30, 32, camBody);
 
-  /* Étagère de cassettes */
-  box(40, 10, 420, M('#fbf7fd', '#2b2b2b'), -680, FLOOR + 470, -120);
-  ['#e0505f', '#a99bff', '#e2bd62', '#62c2d4', '#86c48f', '#f08a6c', '#e0505f', '#a99bff', '#62c2d4'].forEach((c, i) => {
-    const t = box(30, 84, 16, M(c, i % 2 ? '#cfcfcf' : '#8a8a8a'), -672, FLOOR + 517, -300 + i * 22);
-    t.rotation.x = i === 8 ? 0.25 : 0;
+  /* Étagères de cassettes, sur le mur de gauche (c'est devant elles qu'on choisit un projet) */
+  const shelfM = M('#fbf7fd', '#2b2b2b');
+  const tc = ['#e0505f', '#a99bff', '#e2bd62', '#62c2d4', '#86c48f', '#f08a6c'];
+  [FLOOR + 430, FLOOR + 600].forEach((sy, r) => {
+    box(44, 10, 440, shelfM, -680, sy, 200);
+    for (let i = 0; i < 13; i++) {
+      if (r === 1 && (i === 4 || i === 9)) continue;
+      const t = box(30, 84 - (i % 3) * 4, 17, M(tc[(i + r * 2) % 6], ['#cfcfcf', '#8a8a8a', '#5a5a5a'][i % 3]), -672, sy + 47 - (i % 3) * 2, 18 + i * 29);
+      t.rotation.x = r === 1 && i === 12 ? 0.3 : 0;
+    }
   });
 
   /* Plante */
@@ -127,16 +150,16 @@ export function buildChambre(night, logoImg) {
 
   /* Arbre à chat */
   const sisal = M('#e6d3b3', '#454545'), plat = M('#b9a8ee', '#2e2e2e');
-  box(260, 24, 210, plat, -400, FLOOR + 12, -250);
-  cyl(22, 22, 260, sisal, -460, FLOOR + 154, -250);
-  cyl(22, 22, 460, sisal, -340, FLOOR + 254, -250);
-  cyl(95, 95, 16, plat, -460, FLOOR + 290, -250, g, 32);
-  cyl(105, 105, 16, plat, -340, FLOOR + 490, -250, g, 32);
-  const bed = add(new THREE.TorusGeometry(70, 18, 10, 28), plat, -340, FLOOR + 512, -250); bed.rotation.x = Math.PI / 2;
+  box(260, 24, 210, plat, -550, FLOOR + 12, -250);
+  cyl(22, 22, 260, sisal, -610, FLOOR + 154, -250);
+  cyl(22, 22, 460, sisal, -490, FLOOR + 254, -250);
+  cyl(95, 95, 16, plat, -610, FLOOR + 290, -250, g, 32);
+  cyl(105, 105, 16, plat, -490, FLOOR + 490, -250, g, 32);
+  const bed = add(new THREE.TorusGeometry(70, 18, 10, 28), plat, -490, FLOOR + 512, -250); bed.rotation.x = Math.PI / 2;
 
   /* Le chat */
   const catM = M('#3b3f5c', '#d6d6d6'), eyeM = M('#e2bd62', '#111111', true), noseM = M('#f4a3b8', '#888888', true);
-  const cat = new THREE.Group(); cat.position.set(-340, FLOOR + 505, -235); cat.rotation.y = 0.5; g.add(cat);
+  const cat = new THREE.Group(); cat.position.set(-490, FLOOR + 505, -235); cat.rotation.y = 0.5; g.add(cat);
   const body = add(new THREE.SphereGeometry(50, 20, 14), catM, 0, 48, 0, cat); body.scale.set(1, 1.15, 0.95);
   const headG = new THREE.Group(); headG.position.set(0, 118, 22); cat.add(headG);
   add(new THREE.SphereGeometry(34, 20, 14), catM, 0, 0, 0, headG).scale.set(1.1, 0.95, 1);
@@ -162,7 +185,7 @@ export function buildChambre(night, logoImg) {
       mats.forEach(({ m, a, n }) => m.color.copy(a).lerp(n, nv));
       hemi.groundColor.set(nv > 0.5 ? '#222222' : '#b9a8e8');
       hemi.intensity = nv > 0.5 ? 1.1 : 1.6;
-      if (Math.abs(nv - 0.5) > 0.49) { drawPoster(nv > 0.5 ? 1 : 0); posterTex.needsUpdate = true; }
+      if (Math.abs(nv - 0.5) > 0.49) { drawPoster(nv > 0.5 ? 1 : 0); posterTex.needsUpdate = true; drawScreen(nv > 0.5 ? 1 : 0); screenTex.needsUpdate = true; }
     }
     tail.forEach((s, i) => { if (i) s.rotation.z = Math.sin(t * 2 - i * 0.5) * 0.18; s.rotation.x = i ? 0.12 : -1.2; });
     headG.rotation.y = Math.sin(t * 0.4) * 0.35;

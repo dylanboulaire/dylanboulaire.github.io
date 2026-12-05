@@ -15,25 +15,33 @@ Chaque projet devient automatiquement une cassette VHS dans l'arc, avec la coule
 - `media/` : images en WebP (garde-les sous ~300 Ko), PDF dans `media/docs/`, portrait dans `media/portrait.webp`
 - `assets/logo/` : logo vectorisé (logo.svg) + ses deux formes (dome.png, tri.png)
 - `css/site.css` : tout le style ; couleurs des ambiances en haut du fichier
-- `js/main.js` : défilement doux, interface, cassettes, profil, fiches projet, curseur, easter egg
-- `js/stage.js` : la scène 3D (logo en particules, enchaînement des décors, galerie en globe)
+- `js/main.js` : écran de chargement, défilement doux, interface, cassettes, profil, fiches projet, curseur, mini-jeu
+- `js/stage.js` : le monde 3D (logo en particules, chemin de la caméra, galerie en globe)
 - `js/scenes/` : les trois décors (lac.js, chambre.js, court.js)
 - `js/fluid.js` : traînée de fumée lumineuse de la souris
 - `js/vendor/lenis.mjs` : bibliothèque de défilement doux (Lenis, licence MIT)
 
-## Déroulé de la page
-Accueil (logo en particules) → Projets (cassettes) → Univers : trois décors 3D comme trois chaînes de télé (le lac, ma chambre avec le chat, le court de tennis) → Profil (cassette du portrait + bio) → Galerie (toutes les images en globe autour du logo) → Contact.
-La galerie se remplit toute seule avec la couverture et les images de chaque projet.
+## Déroulé de la page : un seul monde, le logo toujours avec nous
+1. Accueil : le lac, le logo posé au-dessus de l'eau (chaîne 01).
+2. En défilant, on recule : on regardait le lac par la fenêtre de ma chambre, on repasse la fenêtre (chaîne 02).
+3. Projets : devant les étagères de la chambre, chaque projet est une boîte de cassette en volume.
+4. On plonge dans l'écran de montage, qui montre le court vu du dessus, et on arrive sur le court (chaîne 03).
+5. Profil : on prend de la hauteur au-dessus du court.
+6. Galerie : on s'envole, toutes les images en globe (elles restent droites, face à nous).
+7. Contact : le logo revient.
 
 ## Interactions
 - Logo en particules : la souris les écarte, un clic les fait exploser. Sans WebGL, le logo 2D et une grille d'images s'affichent.
 - Galerie : glisser pour faire tourner le globe, survoler pour voir le projet, cliquer pour l'ouvrir.
 - Projets : défiler (ou glisser, ou flèches ← →) fait tourner l'arc de cassettes ; clic sur la cassette du centre pour l'ouvrir.
 - Titres : loupe liquide avec décalage de couleurs sous la souris.
+- Fluidité : si la machine peine, la résolution du rendu 3D baisse toute seule.
 - Tout est désactivé ou simplifié sur écran tactile et si « réduire les animations » est activé.
 
-## Easter egg
-Trois clics rapides sur le logo, ou taper « ace » au clavier.
+## Easter egg : les jongles
+Trois clics rapides sur le logo, ou taper « ace » au clavier. Une raquette vue de trois quarts remplace le curseur :
+il faut garder la balle en l'air le plus longtemps possible (ça accélère un peu à chaque jongle).
+Si elle tombe, un clic pour resservir ; le record est gardé dans le navigateur. Échap pour quitter.
 
 ## Projets d'alternance (Inu Studio)
 Choisis la catégorie « Alternance » quand tu ajoutes un projet : il apparaît en cassette corail, avec un filtre « Alternance » dédié, et ses images rejoignent le globe.

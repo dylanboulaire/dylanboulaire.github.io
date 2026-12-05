@@ -1,12 +1,13 @@
-/* La scène 3D du site, dans une seule toile fixe derrière le contenu.
-   Le logo en particules (en volume, calculé sur la carte graphique) sert de guide :
-   accueil → (projets) → trois décors, comme trois chaînes de télé : le lac, ma chambre, le court
-   → (profil) → la galerie en globe autour du logo.
+/* La scène 3D du site : un seul monde continu, dans une toile fixe derrière le contenu.
+   Le logo en particules nous accompagne tout du long, il change de place, de taille et de perspective avec la caméra.
+   Le chemin : le lac (accueil) → on recule à travers la fenêtre de ma chambre → la chambre (univers, puis les cassettes)
+   → on plonge dans l'écran de montage, qui montre le court vu du dessus → le court → on s'envole dans le ciel
+   → la galerie en globe → le logo revient pour le contact.
    La caméra suit le défilement. Sans WebGL, le logo 2D et la grille d'images (HTML) restent affichés. */
 import * as THREE from 'three';
 import { buildCourt } from './scenes/court.js';
 import { buildLac, WATER } from './scenes/lac.js';
-import { buildChambre } from './scenes/chambre.js';
+import { buildChambre, WINDOW, SCREEN } from './scenes/chambre.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('stage');
@@ -15,17 +16,26 @@ const small = matchMedia('(max-width:760px)').matches || matchMedia('(pointer:co
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const LAKE = V(-9000, 0, 0), ROOM = V(9000, 0, 0);
 const TRAIL = 10;
+const progress = p => document.dispatchEvent(new CustomEvent('boot-progress', { detail: p }));
+
+/* Le monde : la chambre au centre ; le lac derrière le mur du fond, vu par la fenêtre ;
+   le court ailleurs (on y arrive par l'écran) ; la galerie dans le ciel au-dessus du court. */
+const ROOM = V(0, 0, 0);
+const LAKE = V(WINDOW.x, WINDOW.y - 120, WINDOW.z - 1750);   // la caméra d'accueil est à (0, 120, 1500) dans le repère du lac
+const COURT = V(14000, 0, 0);
+const GAL = V(14000, 3400, 0);
 
 async function start() {
+  progress(0.35);
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !small, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const maxPR = Math.min(devicePixelRatio, small ? 1.5 : 1.25);
+  let pr = maxPR;
+  renderer.setPixelRatio(pr);
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(35, 1, 10, 14000);
-  const isNight = () => root.dataset.mode === 'nuit' ? 1 : 0;
-  const night = { value: isNight() };
+  const camera = new THREE.PerspectiveCamera(35, 1, 8, 16000);
+  const night = { value: root.dataset.mode === 'nuit' ? 1 : 0 };
   let nightTarget = night.value;
   document.addEventListener('ambiance', e => { nightTarget = e.detail === 'nuit' ? 1 : 0; });
 
@@ -71,7 +81,6 @@ async function start() {
         p += rnd * (1. - as*as*(3.-2.*as));
         p.x += sin(uTime*.8 + aSeed*30. + position.y*.03)*1.1;
         p.y += cos(uTime*.7 + aSeed*20. + position.x*.03)*1.1;
-        /* traînée de la souris : les points sont poussés, enroulés et soulevés le long du chemin, bord irrégulier */
         float n = .65 + .7*fract(aSeed*13.7 + sin(position.x*.05 + position.y*.07)*.5);
         vec3 disp = vec3(0.);
         for (int i = 0; i < ${TRAIL}; i++) {
@@ -111,7 +120,7 @@ async function start() {
         float g = vUv.y + .12*sin(uTime*.5 + vUv.x*5.);
         vec3 aube = mix(navy, lav, smoothstep(.05, .95, g));
         aube = mix(aube, teal, smoothstep(.55, 1., vUv.x - vUv.y*.4) * .55);
-        aube *= .78 + .3*(vZ + .5);   /* l'avant plus clair que l'arrière : on sent le volume */
+        aube *= .78 + .3*(vZ + .5);
         aube = mix(aube, gold, step(.9, vSeed));
         float sweep = smoothstep(.07, 0., abs(vUv.x*.6 + vUv.y*.4 - mod(uTime*.12, 1.6) + .2));
         aube += sweep * .45;
@@ -119,7 +128,8 @@ async function start() {
         vec3 nuit = vec3(mix(.45, 1., vSeed) * (.75 + .3*(vZ + .5))) + sweep*.3;
         gl_FragColor = vec4(mix(aube, nuit, uNight), a * vA * uAlpha);
       }`;
-  const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: pU, vertexShader, fragmentShader });
+  // depthTest coupé : le logo reste lisible même quand il passe la fenêtre ou survole le bureau
+  const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: pU, vertexShader, fragmentShader });
   const logo = new THREE.Points(geo, pMat);
   logo.frustumCulled = false; logo.renderOrder = 10;
   logo.scale.setScalar(0.5);
@@ -128,32 +138,32 @@ async function start() {
   logoPivot.add(logo);
   scene.add(logoPivot);
   // Reflet du logo dans le lac
-  const rMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...pU, uAlpha: { value: 0 } }, vertexShader, fragmentShader });
+  const rU = { ...pU, uAlpha: { value: 0 } };
+  const rMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: rU, vertexShader, fragmentShader });
   const mirror = new THREE.Group(); mirror.rotation.order = 'YXZ';
   const reflLogo = new THREE.Points(geo, rMat); reflLogo.frustumCulled = false; reflLogo.renderOrder = 3; reflLogo.scale.set(0.5, 0.5, 0.5);
   mirror.add(reflLogo); scene.add(mirror);
+  progress(0.55);
 
   /* ---------- Décors ---------- */
-  const court = buildCourt(night); scene.add(court.group);
   const lac = buildLac(night, small); lac.group.position.copy(LAKE); scene.add(lac.group);
   const chambre = buildChambre(night, img); chambre.group.position.copy(ROOM); scene.add(chambre.group);
+  const court = buildCourt(night); const courtG = new THREE.Group(); courtG.position.copy(COURT); courtG.add(court.group); scene.add(courtG);
+  progress(0.7);
 
-  /* ---------- Galerie en globe ---------- */
+  /* ---------- Galerie en globe : les images restent droites, face à nous ---------- */
   const globe = new THREE.Group();
+  globe.position.copy(GAL);
   scene.add(globe);
   const tiles = [];
   const GR = 820;
-  const tileGeo = new THREE.PlaneGeometry(1, 1, 10, 10);
+  const tileGeo = new THREE.PlaneGeometry(1, 1);
   const tileVert = `
-    uniform vec2 uSize; uniform float uR;
+    uniform vec3 uOut;
     varying vec2 vUv; varying float vF;
     void main(){
-      vec3 p = position;
-      vec2 q = p.xy * uSize;
-      p.z -= dot(q, q) / (2. * uR);
-      vec4 wp = modelMatrix * vec4(p, 1.);
-      vec3 wn = normalize(mat3(modelMatrix) * vec3(0., 0., 1.));
-      vF = dot(wn, normalize(cameraPosition - wp.xyz));
+      vec4 wp = modelMatrix * vec4(position, 1.);
+      vF = dot(uOut, normalize(cameraPosition - wp.xyz));
       vUv = uv;
       gl_Position = projectionMatrix * viewMatrix * wp;
     }`;
@@ -167,10 +177,9 @@ async function start() {
       if (r > 1.) uv.y = (uv.y - .5) / r + .5; else uv.x = (uv.x - .5) * r + .5;
       vec3 c = uHas > .5 ? texture2D(uTex, uv).rgb : mix(uTint, vec3(.2), uNight);
       c *= mix(.94, 1.1, uHover);
-      float face = smoothstep(-.1, .5, vF);
-      vec3 back = mix(vec3(1.), vec3(.5), uNight);
-      if (!gl_FrontFacing) { c = back; face = 0.; }
-      gl_FragColor = vec4(c, uAlpha * mix(gl_FrontFacing ? .14 : .1, 1., face));
+      float face = smoothstep(-.15, .45, vF);
+      c = mix(mix(vec3(.93,.9,.98), vec3(.35), uNight), c, .35 + .65*face);
+      gl_FragColor = vec4(c, uAlpha * mix(.12, 1., face));
     }`;
   let projets = [];
   try { projets = (await (await fetch('content/projets.json')).json()).projets || []; } catch (e) {}
@@ -183,13 +192,11 @@ async function start() {
     const dest = V(Math.cos(th) * rr * GR, yy * GR * 0.92, Math.sin(th) * rr * GR);
     const u = {
       uTex: { value: null }, uHas: { value: 0 }, uNight: night, uHover: { value: 0 }, uAlpha: { value: 1 },
-      uImgA: { value: 1.33 }, uPlA: { value: 1.33 }, uSize: { value: new THREE.Vector2(200, 150) }, uR: { value: GR },
+      uImgA: { value: 1.33 }, uPlA: { value: 1.33 }, uOut: { value: V(0, 0, 1) },
       uTint: { value: new THREE.Color().setHSL(0.68 + Math.random() * 0.08, 0.5, 0.75) }
     };
-    const m = new THREE.Mesh(tileGeo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: tileVert, fragmentShader: tileFrag, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-    m.position.copy(dest);
-    m.lookAt(dest.clone().multiplyScalar(2));
-    m.userData = { dest, pic, u, w: 200, h: 150, hover: 0, delay: (i % 12) / 12 * 0.35 };
+    const m = new THREE.Mesh(tileGeo, new THREE.ShaderMaterial({ uniforms: u, vertexShader: tileVert, fragmentShader: tileFrag, transparent: true, depthWrite: false }));
+    m.userData = { dest, pic, u, w: 200, h: 150, hover: 0, delay: (i % 12) / 12 * 0.35, front: 0 };
     m.visible = false;
     globe.add(m); tiles.push(m);
   }
@@ -197,7 +204,7 @@ async function start() {
     const a = clamp(aspect, 0.62, 1.8), area = small ? 34000 : 40000;
     const w = Math.sqrt(area * a), h = w / a;
     Object.assign(m.userData, { w, h });
-    m.userData.u.uSize.value.set(w, h); m.userData.u.uPlA.value = a; m.userData.u.uImgA.value = aspect;
+    m.userData.u.uPlA.value = a; m.userData.u.uImgA.value = aspect;
   }
   tiles.forEach(m => sizeTile(m, 1.33));
   let texturesAsked = false;
@@ -219,80 +226,108 @@ async function start() {
   }
 
   /* ---------- Taille ---------- */
-  let W = 1, H = 1, fit = 1, pxH = 500;
+  let W = 1, H = 1, pxH = 500;
   const secs = {};
+  let K = null;
   function measure() {
-    ['top', 'projets', 'univers', 'apropos', 'galerie'].forEach(id => {
+    ['top', 'univers', 'projets', 'terrain', 'apropos', 'galerie', 'contact'].forEach(id => {
       const el = document.getElementById(id);
       if (el) secs[id] = { top: el.offsetTop, h: el.offsetHeight };
     });
+    K = keys();
   }
   function resize() {
     W = canvas.clientWidth; H = canvas.clientHeight;
     if (!W || !H) return;
     renderer.setSize(W, H, false);
-    camera.aspect = W / H; camera.updateProjectionMatrix();
-    fit = Math.max(1, 0.78 / camera.aspect);
-    pxH = pU.uPxH.value = (H * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(17.5)));
+    camera.aspect = W / H;
+    // sur un écran en hauteur on élargit le champ plutôt que de reculer (on reste dans la chambre)
+    const minA = 0.95;
+    camera.fov = camera.aspect < minA ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(17.5)) * minA / camera.aspect)) : 35;
+    camera.updateProjectionMatrix();
+    pxH = pU.uPxH.value = (H * renderer.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     measure();
   }
   new ResizeObserver(resize).observe(canvas);
   new ResizeObserver(measure).observe(document.body);
-  resize();
 
-  /* ---------- Le scénario : une image clé par moment de la page ---------- */
-  const O = V(0, 0, 0);
+  /* ---------- Le scénario : une image clé par moment de la page ----------
+     pos/tgt : caméra ; lg/ls/la : position, taille et opacité du logo ; par : amplitude du suivi de la souris ;
+     cut : coupe franche avec la clé précédente (changement de chaîne). */
   const at = (base, x, y, z) => base.clone().add(V(x, y, z));
+  const W0 = V(WINDOW.x, WINDOW.y, WINDOW.z);
+  const SC = V(SCREEN.x, SCREEN.y, SCREEN.z);
   function keys() {
-    const vh = innerHeight, P = secs.projets, U = secs.univers, A = secs.apropos, G = secs.galerie;
-    const UL = Math.max(1, U.h - vh), GL = Math.max(1, G.h - vh), u = f => U.top + UL * f;
-    const heroY = camera.aspect < 0.9 ? -150 * fit : -20;
-    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 0, scat: 0, gal: 0, lg: O, ls: 1, ...o });
-    const lakeLogo = at(LAKE, 0, 250, -520), roomLogo = at(ROOM, 90, 380, 40);
+    const S = secs;
+    if (!S.univers || !S.projets || !S.terrain || !S.apropos || !S.galerie || !S.contact) return null;
+    const vh = innerHeight;
+    const U = S.univers, P = S.projets, C = S.terrain, A = S.apropos, G = S.galerie;
+    const UL = Math.max(1, U.h - vh), PL = Math.max(1, P.h - vh), CL = Math.max(1, C.h - vh), GL = Math.max(1, G.h - vh);
+    const end = Math.max(G.top + GL + vh, document.documentElement.scrollHeight - vh);
+    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, cut: false, ...o });
+    const lakeFar = at(LAKE, 0, 60, -2000);
+    const lakeLogo = at(LAKE, 0, 135, 0);
+    const roomLogo = V(100, 205, 0);
+    const shelf = V(-700, 220, 200);
+    const tall = camera.aspect < 0.95;
     return [
-      k(0, 'hero', V(0, 0, 1000), V(0, heroY, 0)),
-      k(P.top - vh * 0.15, 'hero', V(0, 260, 1500), V(0, 100, 0), { op: 0, scat: 1 }),
-      k(U.top - vh * 0.8, 'lac', at(LAKE, 0, 460, 3000), at(LAKE, 0, 120, -600), { op: 0, scat: 0.7, lg: lakeLogo, ls: 0.9 }),
-      k(u(0.02), 'lac', at(LAKE, 0, 170, 2300), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: 0.9 }),
-      k(u(0.24), 'lac', at(LAKE, -430, -80, 1500), at(LAKE, 160, 90, -320), { lg: lakeLogo, ls: 0.9 }),
-      k(u(0.3), 'lac', at(LAKE, -520, -110, 1300), at(LAKE, 160, 90, -320), { op: 0, lg: lakeLogo, ls: 0.9 }),
-      k(u(0.3) + 1, 'chambre', at(ROOM, 1500, 760, 2000), at(ROOM, -300, 0, -150), { op: 0, lg: roomLogo, ls: 0.55 }),
-      k(u(0.37), 'chambre', at(ROOM, 1000, 460, 1500), at(ROOM, -330, 40, -150), { lg: roomLogo, ls: 0.55 }),
-      k(u(0.58), 'chambre', at(ROOM, -60, 190, 560), at(ROOM, -470, 230, -240), { lg: roomLogo, ls: 0.55 }),
-      k(u(0.64), 'chambre', at(ROOM, -120, 210, 420), at(ROOM, -470, 230, -240), { op: 0, lg: roomLogo, ls: 0.55 }),
-      k(u(0.64) + 1, 'court', V(0, 900, 2400), V(0, -170, 0), { op: 0, draw: 0.3 }),
-      k(u(0.71), 'court', V(0, 560, 1700), V(0, -170, 0), { draw: 1 }),
-      k(u(0.86), 'court', V(-1250, -170, 420), V(0, -110, 0), { draw: 1 }),
-      k(u(1), 'court', V(0, 2050, 760), V(0, -260, -40), { draw: 1 }),
-      k(A.top + vh * 0.5, 'court', V(0, 2600, 2400), V(0, 500, 0), { op: 0, draw: 1, scat: 1 }),
-      k(G.top - vh * 0.75, 'gal', V(0, -400, 3600), O, { op: 0, scat: 1 }),
-      k(G.top, 'gal', V(0, 150, 2500), O, { gal: 1 }),
-      k(G.top + GL, 'gal', V(0, -60, 2250), O, { gal: 1 }),
-      k(G.top + GL + vh, 'gal', V(0, -260, 2700), V(0, 120, 0), { op: 0.55, gal: 1 })
+      /* 1. Accueil : le lac, le logo posé au-dessus de l'eau */
+      k(0, 'lac', at(LAKE, 0, 120, 1500), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: tall ? 1.15 : 1.45, refl: 1 }),
+      k(vh * 0.35, 'lac', at(LAKE, 0, 120, 1560), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: tall ? 1.15 : 1.45, refl: 1 }),
+      /* 2. On recule : on passe la fenêtre, on est dans la chambre et on regarde encore dehors */
+      k(U.top + UL * 0.12, 'chambre', at(W0, 0, 0, 330), lakeFar, { lg: at(W0, 30, -10, -900), ls: 0.75, refl: 0.4, par: 0.3 }),
+      /* 3. La chambre : on se retourne doucement, le logo est entré avec nous */
+      k(U.top + UL * 0.55, 'chambre', V(470, 150, 390), V(-260, 120, -420), { lg: roomLogo, ls: 0.42 }),
+      k(U.top + UL * 0.95, 'chambre', V(430, 120, 330), V(-300, 130, -360), { lg: roomLogo, ls: 0.42 }),
+      /* 4. Les cassettes : face à l'étagère */
+      k(P.top, 'chambre', V(420, 240, 200), shelf, { lg: V(-420, 360, 520), ls: 0.42, la: 1, par: 0.6 }),
+      k(P.top + PL, 'chambre', V(380, 230, 180), shelf, { lg: V(-420, 360, 520), ls: 0.42, la: 1, par: 0.6 }),
+      /* 5. On plonge dans l'écran de montage */
+      k(C.top - vh * 0.25, 'chambre', at(SC, 0, 10, 330), SC, { lg: at(SC, 0, 60, 120), ls: 0.12, la: 0, par: 0.4 }),
+      k(C.top + CL * 0.06, 'chambre', at(SC, 0, 0, 118), SC, { lg: at(SC, 0, 60, 40), ls: 0.1, la: 0, par: 0 }),
+      /* 6. Le court, vu du dessus comme sur l'écran, puis on descend sur le terrain */
+      k(C.top + CL * 0.06 + 1, 'court', at(COURT, 0, 2350, 1), at(COURT, 0, -300, 0), { lg: at(COURT, 0, 300, 0), ls: 0.1, la: 0, par: 0, cut: true }),
+      k(C.top + CL * 0.3, 'court', at(COURT, 0, 1000, 1500), at(COURT, 0, -200, 0), { lg: at(COURT, 0, 170, 60), ls: 0.55 }),
+      k(C.top + CL * 0.65, 'court', at(COURT, -1250, -170, 420), at(COURT, 0, -110, 0), { lg: at(COURT, 0, 40, -150), ls: 0.5 }),
+      k(C.top + CL, 'court', at(COURT, 0, 2050, 760), at(COURT, 0, -260, -40), { lg: at(COURT, 0, 160, 0), ls: 0.6 }),
+      /* 7. Profil : on prend de la hauteur, le court reste en fond, le logo s'efface */
+      k(A.top + vh * 0.4, 'court', at(COURT, 0, 2700, 2300), at(COURT, 0, 400, 0), { op: 0.35, lg: at(COURT, 0, 700, 0), ls: 0.6, la: 0, scat: 1 }),
+      /* 8. On s'envole vers la galerie (le logo se retire pour laisser la place aux images) */
+      k(G.top - vh * 0.7, 'gal', at(GAL, 0, -900, 3800), GAL, { op: 0.8, lg: GAL, ls: 0.6, la: 0, scat: 1 }),
+      k(G.top, 'gal', at(GAL, 0, 150, 2500), GAL, { gal: 1, lg: GAL, la: 0, scat: 1, par: 0 }),
+      k(G.top + GL, 'gal', at(GAL, 0, -60, 2250), GAL, { gal: 1, lg: GAL, la: 0, scat: 1, par: 0 }),
+      /* 9. Contact : les images se rangent, le logo revient */
+      k(G.top + GL + vh * 0.75, 'gal', at(GAL, 0, 320, 1500), at(GAL, 0, 220, 0), { lg: at(GAL, 0, -40, 0), ls: 1 }),
+      k(end + 1, 'gal', at(GAL, 0, 320, 1450), at(GAL, 0, 220, 0), { lg: at(GAL, 0, -40, 0), ls: 1 })
     ];
   }
-  const cam = { pos: V(0, 0, 1000), tgt: V(), lg: V(), ls: 1, op: 1, draw: 0, scat: 0, gal: 0, zones: new Set(['hero']), zone: 'hero' };
+  const cam = { pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
+  let lastZone = 'lac';
   function story(y) {
-    if (!secs.univers || !secs.galerie || !secs.projets || !secs.apropos) return;
-    const K = keys();
+    if (!K) return;
     let i = 0;
     while (i < K.length - 2 && y > K[i + 1].y) i++;
     const a = K[i], b = K[i + 1];
-    const t = ease(clamp((y - a.y) / Math.max(1, b.y - a.y), 0, 1));
+    const t = b.cut ? (y >= b.y ? 1 : 0) : ease(clamp((y - a.y) / Math.max(1, b.y - a.y), 0, 1));
     const mix = f => a[f] + (b[f] - a[f]) * t;
-    cam.op = mix('op'); cam.draw = mix('draw'); cam.scat = mix('scat'); cam.gal = mix('gal'); cam.ls = mix('ls');
+    cam.op = mix('op'); cam.draw = mix('draw'); cam.scat = mix('scat'); cam.gal = mix('gal');
+    cam.ls = mix('ls'); cam.la = mix('la'); cam.par = mix('par'); cam.refl = mix('refl');
     cam.tgt.lerpVectors(a.tgt, b.tgt, t);
     cam.lg.lerpVectors(a.lg, b.lg, t);
-    const fitG = Math.max(1, 1.2 / camera.aspect), f = fit + (Math.max(fit, fitG) - fit) * cam.gal;
-    cam.pos.lerpVectors(a.pos, b.pos, t).sub(cam.tgt).multiplyScalar(f).add(cam.tgt);
-    cam.zones = new Set([a.z, b.z]);
+    cam.pos.lerpVectors(a.pos, b.pos, t);
+    cam.zones.clear(); cam.zones.add(a.z); cam.zones.add(b.z);
     cam.zone = t < 0.5 ? a.z : b.z;
+    if (cam.zone !== lastZone) {
+      if ((lastZone === 'chambre' && cam.zone === 'court') || (lastZone === 'court' && cam.zone === 'chambre')) document.dispatchEvent(new CustomEvent('scene-cut'));
+      lastZone = cam.zone;
+    }
     cam.galScroll = clamp((y - secs.galerie.top) / Math.max(1, secs.galerie.h - innerHeight), 0, 1);
     if (y > secs.apropos.top - innerHeight * 1.5) loadTextures();
   }
 
   /* ---------- Souris ---------- */
-  const ndc = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(), hit = V();
+  const ndc = new THREE.Vector2(), ray = new THREE.Raycaster(), plane = new THREE.Plane(), hit = V(), tmpQ = new THREE.Quaternion(), tmpV = V(), tmpN = V();
+  const local2 = new THREE.Vector2();
   let pointerIn = false;
   addEventListener('pointermove', e => {
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -303,19 +338,19 @@ async function start() {
   document.addEventListener('pointerleave', () => { pointerIn = false; });
   function logoLocal() {
     ray.setFromCamera(ndc, camera);
-    plane.setFromNormalAndCoplanarPoint(V(0, 0, 1).applyQuaternion(logo.getWorldQuaternion(new THREE.Quaternion())), logo.getWorldPosition(V()));
+    plane.setFromNormalAndCoplanarPoint(tmpN.set(0, 0, 1).applyQuaternion(logo.getWorldQuaternion(tmpQ)), logo.getWorldPosition(tmpV));
     if (!ray.ray.intersectPlane(plane, hit)) return null;
-    const l = logo.worldToLocal(hit.clone());
-    return new THREE.Vector2(l.x, l.y);
+    const l = logo.worldToLocal(hit);
+    return local2.set(l.x, l.y);
   }
   let taps = 0, tapT = 0;
   addEventListener('pointerdown', e => {
-    if (e.button || cam.op < 0.5 || cam.zone === 'gal' || e.target.closest('a,button,input,.hud,.sheet,.lb,.reel-modal,#court')) return;
+    if (e.button || cam.la < 0.5 || cam.zone === 'gal' && cam.gal > 0.1 || e.target.closest('a,button,input,.hud,.sheet,.lb,.reel-modal,#court,.tape,.gal-pin')) return;
     const l = logoLocal();
     if (!l || Math.abs(l.x) > 230 || Math.abs(l.y) > 260) return;
     pU.uBurst.value.copy(l); pU.uBurstT.value = 0;
     const n = performance.now(); taps = n - tapT < 900 ? taps + 1 : 1; tapT = n;
-    if (taps >= 3 && cam.zone === 'hero') { taps = 0; document.dispatchEvent(new CustomEvent('logo-triple')); }
+    if (taps >= 3) { taps = 0; document.dispatchEvent(new CustomEvent('logo-triple')); }
   });
 
   /* Galerie : on fait tourner le globe dans le sens du geste, dans toutes les directions */
@@ -329,7 +364,7 @@ async function start() {
   spin(0.12, 0);
   function hoverTile() {
     ray.setFromCamera(ndc, camera);
-    const h = ray.intersectObjects(tiles.filter(m => m.visible), false).find(h => h.object.userData.u.uAlpha.value > 0.5 && h.face && h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(ray.ray.direction) < 0);
+    const h = ray.intersectObjects(tiles.filter(m => m.visible && m.userData.front > 0.25), false).find(h => h.object.userData.u.uAlpha.value > 0.5);
     const m = h ? h.object : null;
     if (m === hovered) return;
     hovered = m;
@@ -345,9 +380,9 @@ async function start() {
     const dx = e.clientX - galDrag.x, dy = galDrag.touch ? 0 : e.clientY - galDrag.y;
     galDrag.x = e.clientX; galDrag.y = e.clientY;
     if (Math.hypot(e.clientX - galDrag.sx, e.clientY - galDrag.sy) > 6) galDrag.moved = true;
-    const k = 0.0045;
-    spin(dy * k, dx * k);
-    avx = avx * 0.5 + dy * k * 0.5; avy = avy * 0.5 + dx * k * 0.5;
+    const kk = 0.0045;
+    spin(dy * kk, dx * kk);
+    avx = avx * 0.5 + dy * kk * 0.5; avy = avy * 0.5 + dx * kk * 0.5;
   }
   addEventListener('pointerup', () => {
     if (!galDrag) return;
@@ -356,44 +391,53 @@ async function start() {
   });
   addEventListener('pointercancel', () => { galDrag = null; });
 
+  /* L'assemblage du logo attend la fin de l'écran de chargement */
+  let assembling = reduce;
+  const go = () => { assembling = true; };
+  if (root.classList.contains('booted')) go(); else document.addEventListener('boot-done', go, { once: true });
+
   /* ---------- Boucle ---------- */
   const clock = new THREE.Clock();
-  let smY = scrollY, wasDrawn = true, lastCl = -1;
+  let lastOp = -1, slow = 0, frames = 0;
   const mouseL = new THREE.Vector2(1e5, 1e5);
+  const toCam = V(), wp = V();
+  resize();
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
-    smY += (scrollY - smY) * (reduce ? 1 : 0.2);
-    story(smY);
-    canvas.style.opacity = cam.op.toFixed(3);
-    /* les formes du fond s'effacent quand un décor occupe l'écran */
-    const cl = cam.zone === 'hero' ? 1 : +(1 - cam.op).toFixed(2);
-    if (cl !== lastCl) { lastCl = cl; root.style.setProperty('--cl', cl); }
-    if (cam.op < 0.01) { if (wasDrawn) { renderer.clear(); wasDrawn = false; } return; }
-    wasDrawn = true;
+    story(scrollY);   // le défilement est déjà adouci par Lenis : pas de second lissage
+    if (Math.abs(cam.op - lastOp) > 0.002) { lastOp = cam.op; canvas.style.opacity = cam.op.toFixed(3); }
+
+    /* qualité adaptative : si la machine peine, on baisse la résolution de rendu */
+    if (++frames > 90) {
+      slow = dt > 1 / 42 ? slow + 1 : Math.max(0, slow - 0.5);
+      if (slow > 45 && pr > 0.75) { pr = Math.max(0.75, pr - 0.25); renderer.setPixelRatio(pr); resize(); slow = 0; }
+    }
 
     night.value += (nightTarget - night.value) * 0.08;
     pU.uTime.value = reduce ? 0 : time;
-    if (pU.uAssemble.value < 1) pU.uAssemble.value = Math.min(1, pU.uAssemble.value + dt / 2.4);
+    if (assembling && pU.uAssemble.value < 1) pU.uAssemble.value = Math.min(1, pU.uAssemble.value + dt / 2.4);
     pU.uBurstT.value += dt;
     pU.uScatter.value = cam.scat;
 
     camera.position.copy(cam.pos);
-    if (!reduce && cam.zone !== 'gal' && pointerIn) { camera.position.x += ndc.x * 40 * fit; camera.position.y += ndc.y * 26 * fit; }
+    if (!reduce && pointerIn && cam.par > 0) { camera.position.x += ndc.x * 40 * cam.par; camera.position.y += ndc.y * 26 * cam.par; }
     camera.lookAt(cam.tgt);
 
-    /* le logo : il se tourne en partie vers la caméra et suit franchement la souris, pour qu'on voie son épaisseur */
+    /* le logo : il se tourne en partie vers la caméra et suit la souris, pour qu'on voie son épaisseur */
+    logoPivot.visible = cam.la > 0.01;
     logoPivot.position.copy(cam.lg);
-    logoPivot.position.y += reduce ? 0 : Math.sin(time * 0.9) * 8;
+    logoPivot.position.y += reduce ? 0 : Math.sin(time * 0.9) * 8 * cam.ls;
     logoPivot.scale.setScalar(cam.ls);
-    const d = camera.position.clone().sub(logoPivot.position);
-    const yaw = Math.atan2(d.x, d.z), pitch = Math.atan2(d.y, Math.hypot(d.x, d.z));
+    toCam.copy(camera.position).sub(logoPivot.position);
+    const yaw = Math.atan2(toCam.x, toCam.z), pitch = Math.atan2(toCam.y, Math.hypot(toCam.x, toCam.z));
     const mx = pointerIn && !reduce ? ndc.x : 0, my = pointerIn && !reduce ? ndc.y : 0;
     const idle = reduce ? 0 : Math.sin(time * 0.45) * 0.18;
-    logoPivot.rotation.set(-pitch * 0.85 - my * 0.3, yaw * 0.8 + mx * 0.55 + idle, 0);
+    logoPivot.rotation.set(-pitch * 0.85 - my * 0.3, yaw * 0.85 + mx * 0.55 + idle, 0);
+    pU.uAlpha.value = cam.la;
 
     /* traînée de la souris dans le repère du logo */
-    const l = !reduce && pointerIn && cam.zone !== 'gal' ? logoLocal() : null;
+    const l = !reduce && pointerIn && logoPivot.visible ? logoLocal() : null;
     for (const tr of trail) tr.z *= 0.9;
     if (l) {
       if (mouseL.x > 1e4) mouseL.copy(l);
@@ -403,23 +447,23 @@ async function start() {
       else { trail[0].set(mouseL.x, mouseL.y, Math.max(trail[0].z, 0.35)); }
     }
 
-    /* reflet dans le lac */
-    const inLac = cam.zones.has('lac');
-    mirror.visible = inLac;
-    if (inLac) {
+    /* décors */
+    const inLac = cam.zones.has('lac') || cam.zones.has('chambre');
+    lac.group.visible = inLac;
+    if (inLac) lac.update(reduce ? 0 : time, night.value, pxH);
+    chambre.group.visible = cam.zones.has('chambre') || cam.zones.has('lac');
+    if (chambre.group.visible) chambre.update(reduce ? 0 : time, night.value);
+    courtG.visible = cam.zones.has('court') || (cam.zones.has('gal') && cam.gal < 0.5 && cam.la < 0.5);
+    if (courtG.visible) court.update(dt, cam.draw, night.value, reduce);
+
+    /* reflet du logo dans le lac */
+    mirror.visible = inLac && cam.refl > 0.01 && logoPivot.visible;
+    if (mirror.visible) {
       mirror.position.set(logoPivot.position.x, 2 * (LAKE.y + WATER) - logoPivot.position.y, logoPivot.position.z);
       mirror.rotation.set(-logoPivot.rotation.x, logoPivot.rotation.y, 0);
       mirror.scale.set(cam.ls, -cam.ls, cam.ls);
-      rMat.uniforms.uAlpha.value = 0.28;
+      rU.uAlpha.value = 0.3 * cam.refl * cam.la;
     }
-
-    /* décors */
-    court.group.visible = cam.zones.has('court') && cam.draw > 0.001;
-    if (court.group.visible) court.update(dt, cam.draw, night.value, reduce);
-    lac.group.visible = inLac;
-    if (inLac) lac.update(reduce ? 0 : time, night.value, pxH);
-    chambre.group.visible = cam.zones.has('chambre');
-    if (chambre.group.visible) chambre.update(reduce ? 0 : time, night.value);
 
     /* galerie */
     galleryLive = cam.zone === 'gal' && cam.gal > 0.98 && cam.op > 0.5;
@@ -427,13 +471,18 @@ async function start() {
     if (globe.visible) {
       if (!galDrag) { avx *= 0.95; avy *= 0.95; spin(avx, avy + (reduce ? 0 : 0.0012)); }
       spin(0, (cam.galScroll - lastGS) * Math.PI * 0.8);
-      globe.quaternion.copy(gq);
       tiles.forEach(m => {
         const ud = m.userData;
         const e = ease(clamp((cam.gal - ud.delay) / (1 - ud.delay), 0, 1));
         m.visible = e > 0.001;
         if (!m.visible) return;
-        m.position.copy(ud.dest).multiplyScalar(0.15 + 0.85 * e);
+        m.position.copy(ud.dest).applyQuaternion(gq);
+        ud.u.uOut.value.copy(m.position).normalize();
+        m.position.multiplyScalar(0.15 + 0.85 * e);
+        wp.copy(m.position).add(GAL);
+        ud.front = ud.u.uOut.value.dot(toCam.copy(camera.position).sub(wp).normalize());
+        // chaque image reste droite et tournée vers nous, quelle que soit la rotation du globe
+        m.quaternion.copy(camera.quaternion);
         ud.hover += ((m === hovered ? 1 : 0) - ud.hover) * 0.15;
         const s = e * (1 + ud.hover * 0.12);
         m.scale.set(ud.w * s, ud.h * s, 1);
@@ -442,12 +491,16 @@ async function start() {
     }
     lastGS = cam.galScroll || 0;
     if (!galleryLive && hovered) { hovered = null; document.body.dataset.ghover = ''; document.dispatchEvent(new CustomEvent('gallery-hover', { detail: null })); }
-    pU.uAlpha.value = cam.zone === 'gal' ? 0.9 : 1;
 
     renderer.render(scene, camera);
+    if (!started) { started = true; root.classList.add('gl'); progress(1); document.dispatchEvent(new CustomEvent('stage-ready')); }
   }
+  let started = false;
+  progress(0.9);
   frame();
-  root.classList.add('gl');
 }
 
-if (canvas) start().catch(err => console.warn('Scène 3D indisponible, version 2D conservée.', err));
+if (canvas) start().catch(err => {
+  console.warn('Scène 3D indisponible, version 2D conservée.', err);
+  document.dispatchEvent(new CustomEvent('stage-ready'));
+});

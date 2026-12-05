@@ -24,7 +24,18 @@
 </head>
 <body>
 <a class="skip" href="#projets">Aller aux projets</a>
-<div class="boot" aria-hidden="true"><i></i></div>
+<div class="boot" aria-hidden="true">
+  <div class="boot-in">
+    <div class="boot-top mono"><span class="boot-rec">Rec</span><span>Dylan Boulaire · Portfolio 2026</span><span id="bootTc">00:00:00:00</span></div>
+    <div class="boot-mid">
+      <div class="boot-logo"><i class="bl-base"></i><i class="bl-fill" id="bootFill"></i><i class="bl-scan"></i></div>
+      <p class="boot-line mono"><span>Chargement de la bande</span><span id="bootPct">000 %</span></p>
+      <div class="boot-bar"><i></i></div>
+    </div>
+    <p class="boot-foot mono"><span>[ Direction artistique · Montage · Motion ]</span><span>Bordeaux</span></p>
+  </div>
+  <i class="boot-flash"></i>
+</div>
 
 <!-- Toile de fond : ciel et formes du logo -->
 <div class="backdrop" aria-hidden="true"><i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i><i class="cloud c4"></i></div>
@@ -36,19 +47,20 @@
 <header class="hud hud-top">
   <div class="hud-left"><a href="#top" class="keep"><i class="sq"></i>Accueil</a><span class="tc rec" id="tc">00:00:00:00</span></div>
   <a class="hud-logo" href="#top" aria-label="Dylan Boulaire, retour à l'accueil"><i class="mark"></i><small><span>Portfolio</span><span>2026</span></small></a>
-  <nav class="hud-nav" aria-label="Principale"><a href="#projets" class="keep">Projets</a><a href="#univers">Univers</a><a href="#apropos">Profil</a><a href="#galerie" class="keep">Galerie</a><a href="#contact">Contact</a></nav>
+  <nav class="hud-nav" aria-label="Principale"><a href="#univers">Univers</a><a href="#projets" class="keep">Projets</a><a href="#apropos">Profil</a><a href="#galerie" class="keep">Galerie</a><a href="#contact">Contact</a></nav>
 </header>
 <div class="hud hud-bot">
   <span class="hide-s" id="clock">Bordeaux --:--</span>
   <button id="modeBtn" aria-pressed="false" aria-label="Ambiance nuit">Nuit [off]</button>
-  <span id="channel" aria-live="off">CH 01 · Accueil</span>
+  <span id="channel" aria-live="off">CH 01 · Dehors</span>
   <span class="hud-progress hide-s" id="bars" aria-hidden="true"></span>
   <a id="hudMail" href="mailto:boulairedylan@gmail.com">Email</a>
 </div>
 
 <main>
-  <section class="hero" id="top" data-ch="Accueil">
+  <section class="hero" id="top" data-ch="Dehors">
     <div class="lens" aria-hidden="true"></div>
+    <div class="cap r hero-cap" data-at="0"><p class="mono">[ Chaîne 01 · Dehors ]</p><h3 class="rgb">Prendre<br><em>le temps.</em></h3><p class="mono sub">Un lac, le vent dans l'herbe, les oiseaux au téléobjectif. C'est là que je regarde la lumière.</p></div>
     <div class="hero-copy">
       <div>
         <p class="kicker mono">[ Direction artistique · Montage · Motion ]</p>
@@ -63,8 +75,16 @@
     </div>
   </section>
 
+  <section class="univers" id="univers" aria-labelledby="t-univ" data-ch="Chez moi">
+    <div class="univ-pin">
+      <h2 class="section-label univ-label" id="t-univ">[ Univers ]</h2>
+      <div class="cap" data-at="0.62" data-span="0.4"><p class="mono">[ Chaîne 02 · Chez moi ]</p><h3 class="rgb">Là où tout<br><em>se monte.</em></h3><p class="mono sub">Le bureau, la caméra, les cassettes, et le chat qui surveille la timeline.</p></div>
+    </div>
+  </section>
+
   <section class="tapes" id="projets" aria-labelledby="t-proj" data-ch="Projets">
     <div class="tapes-pin">
+      <div class="tapes-veil" aria-hidden="true"></div>
       <div class="tapes-head">
         <h2 id="t-proj" class="mono">[ Projets ] <span id="pcount"></span></h2>
         <div class="filters" id="filters" role="group" aria-label="Filtrer les projets"></div>
@@ -79,13 +99,10 @@
     </div>
   </section>
 
-  <section class="univers" id="univers" aria-labelledby="t-univ" data-ch="Univers">
+  <section class="univers court-sec" id="terrain" aria-labelledby="t-court" data-ch="Le court">
     <div class="univ-pin">
-      <h2 class="section-label univ-label" id="t-univ">[ Univers ]</h2>
-      <div class="cap r" style="--i:0"><p class="mono">[ Chaîne 01 · Dehors ]</p><h3 class="rgb">Prendre<br><em>le temps.</em></h3><p class="mono sub">Un lac, le vent dans l'herbe, les oiseaux au téléobjectif. C'est là que je regarde la lumière.</p></div>
-      <div class="cap" style="--i:1"><p class="mono">[ Chaîne 02 · Chez moi ]</p><h3 class="rgb">Là où tout<br><em>se monte.</em></h3><p class="mono sub">Le bureau, la caméra, les cassettes, et le chat qui surveille la timeline.</p></div>
-      <div class="cap" style="--i:2"><p class="mono">[ Chaîne 03 · Le court ]</p><h3 class="rgb">Le sens<br><em>du timing.</em></h3><p class="mono sub">Le tennis, mon sport : frapper au bon moment, comme couper au bon moment.</p></div>
-      <p class="univ-ch mono" id="univCh">Chaîne 01 / 03</p>
+      <h2 class="sr" id="t-court">Le court de tennis</h2>
+      <div class="cap r" data-at="0.42" data-span="0.3"><p class="mono">[ Chaîne 03 · Le court ]</p><h3 class="rgb">Le sens<br><em>du timing.</em></h3><p class="mono sub">Le tennis, mon sport : frapper au bon moment, comme couper au bon moment.</p></div>
     </div>
   </section>
 
@@ -131,7 +148,7 @@
       <a class="mail fx-lens rgb" id="mail" href="mailto:boulairedylan@gmail.com">boulairedylan@gmail.com</a>
       <div class="links mono"><a id="li" href="https://www.linkedin.com/in/dylan-boulaire/" target="_blank" rel="noopener">[ LinkedIn ↗ ]</a><a id="cv" href="media/docs/cv-dylan-boulaire.pdf" download>[ Télécharger le CV ↓ ]</a></div>
       <i class="bigmark" aria-hidden="true"></i>
-      <div class="credits mono"><span>© 2026 Dylan Boulaire · Bordeaux</span><span>Indice : le triangle du logo cache une balle</span></div>
+      <div class="credits mono"><span>© 2026 Dylan Boulaire · Bordeaux</span><span>Indice : trois clics sur le logo, et une raquette apparaît</span></div>
     </div>
   </section>
 </main>
@@ -142,7 +159,8 @@
 <div class="switch" id="switch" aria-hidden="true"></div>
 
 <div class="c-label" id="cLabel" aria-hidden="true"></div>
-<canvas id="court" aria-hidden="true"></canvas><div class="score" id="score" role="status"></div>
+<canvas id="court" aria-hidden="true"></canvas>
+<div class="rk-hud" id="rkHud" role="status"><p class="mono rk-k">[ Jongles ]</p><p class="rk-n" id="rkN">0</p><p class="mono rk-best" id="rkBest">Record 0</p><p class="rk-msg" id="rkMsg"></p></div><button class="mono rk-quit" id="rkQuit">[ Quitter · Échap ]</button>
 
 <noscript><p style="position:relative;z-index:3;padding:120px 40px">Ce portfolio utilise JavaScript pour afficher les projets. Contact : boulairedylan@gmail.com</p></noscript>
 
