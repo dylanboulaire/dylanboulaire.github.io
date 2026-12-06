@@ -447,10 +447,11 @@ document.fonts && document.fonts.ready.then(() => measureAll());
 if (fine) root.classList.add('fx');
 const cLabel = $('#cLabel');
 let lx = mx, ly = my;
+let cMoved = false;
 const cText = document.createElement('span'); cLabel.appendChild(cText);
 // l'étiquette suit la souris dès l'évènement (pas d'attente de l'image suivante) et disparaît quand on quitte la fenêtre
 if (fine) {
-  addEventListener('pointermove', e => { cLabel.style.transform = `translate(${e.clientX + 16}px,${e.clientY + 18}px)`; }, { passive: true });
+  addEventListener('pointermove', e => { cMoved = true; cLabel.style.transform = `translate(${e.clientX + 16}px,${e.clientY + 18}px)`; }, { passive: true });
   document.documentElement.addEventListener('mouseleave', () => cLabel.classList.remove('on'));
 }
 
@@ -464,7 +465,7 @@ function updateCursor(el) {
   else if (el.closest('.gal-pin') && !el.closest('button,a')) label = document.body.dataset.ghover ? '[ Ouvrir ]' : '[ Glisser ]';
   else if (el.closest('.media')) label = '[ Voir ]';
   if (label) cText.textContent = label;
-  cLabel.classList.toggle('on', !!label);
+  cLabel.classList.toggle('on', !!label && cMoved);
 }
 document.addEventListener('pointerover', e => { lastOver = e.target; updateCursor(lastOver); });
 

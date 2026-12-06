@@ -55,55 +55,132 @@ async function start() {
   const img = new Image();
   img.src = 'assets/logo/logo.svg';
   await img.decode();
-  const SW = 314, SH = 379, step = small ? 3 : 2, DEPTH = 70;
+  const SW = 314, SH = 379, step = small ? 3 : 2, DEPTH = 90;
   const c2 = document.createElement('canvas'); c2.width = SW; c2.height = SH;
   const g2 = c2.getContext('2d'); g2.drawImage(img, 0, 0, SW, SH);
   const px = g2.getImageData(0, 0, SW, SH).data;
   const alphaAt = (x, y) => (x < 0 || y < 0 || x >= SW || y >= SH) ? 0 : px[(y * SW + x) * 4 + 3];
   const home = [], uvs = [], seeds = [];
+  /* le logo est rempli dans toute son épaisseur (un vrai volume de particules), un peu plus dense sur les bords */
   for (let y = 0; y < SH; y += step) for (let x = 0; x < SW; x += step) {
     if (alphaAt(x, y) < 120) continue;
     const edge = alphaAt(x - 4, y) < 120 || alphaAt(x + 4, y) < 120 || alphaAt(x, y - 4) < 120 || alphaAt(x, y + 4) < 120;
-    const layers = edge ? 5 : 2; // bords plus denses : on lit la tranche quand le logo tourne
+    const layers = edge ? 4 : 2;
     for (let k = 0; k < layers; k++) {
-      const jx = x + (Math.random() - 0.5) * step, jy = y + (Math.random() - 0.5) * step;
-      const z = edge ? (k / (layers - 1) - 0.5) * DEPTH : (k ? 0.5 : -0.5) * DEPTH * (0.9 + Math.random() * 0.1);
-      home.push(jx - SW / 2, SH / 2 - jy, z + (Math.random() - 0.5) * 4);
+      const jx = x + (Math.random() - 0.5) * step * 1.4, jy = y + (Math.random() - 0.5) * step * 1.4;
+      const z = (Math.random() - 0.5) * DEPTH * (edge ? 1 : 0.92);
+      home.push(jx - SW / 2, SH / 2 - jy, z);
       uvs.push(jx / SW, 1 - jy / SH); seeds.push(Math.random());
     }
+  }
+  /* Les autres formes que prend le logo au fil du parcours, avec le même nombre de particules :
+     1 un nuage (on passe la fenêtre) · 2 une cassette VHS (les projets) · 3 une balle de tennis (le court)
+     4 un anneau d'objectif (la galerie) · puis le logo revient (contact) */
+  const N = seeds.length, R = Math.random;
+  const S1 = new Float32Array(N * 3), S2 = new Float32Array(N * 3), S3 = new Float32Array(N * 3), S4 = new Float32Array(N * 3), seam = new Float32Array(N);
+  const put = (A, i, x, y, z) => { A[i * 3] = x; A[i * 3 + 1] = y; A[i * 3 + 2] = z; };
+  const gauss = () => (R() + R() + R() - 1.5) / 1.5;
+  for (let i = 0; i < N; i++) {
+    /* nuage : une boule pleine et duveteuse, plus dense au cœur */
+    { const u = R(), th = R() * Math.PI * 2, ph = Math.acos(2 * R() - 1), r = 185 * Math.pow(u, 0.42) * (0.92 + 0.08 * Math.sin(th * 5 + ph * 3));
+      put(S1, i, r * Math.sin(ph) * Math.cos(th) * 1.08, r * Math.cos(ph) * 0.96, r * Math.sin(ph) * Math.sin(th)); }
+    /* cassette VHS : la boîte, sa fenêtre et ses deux bobines */
+    { const W = 330, H = 200, D = 52; let x, y, z, ok = false, guard = 0;
+      while (!ok && guard++ < 30) {
+        const f = R();
+        if (f < 0.62) {   // faces avant et arrière, percées des deux bobines
+          x = (R() - 0.5) * W; y = (R() - 0.5) * H; z = (R() < 0.5 ? -1 : 1) * D / 2 + gauss() * 2;
+          const h1 = Math.hypot(x + 78, y - 8), h2 = Math.hypot(x - 78, y - 8);
+          ok = h1 > 36 && h2 > 36 || h1 < 14 || h2 < 14;
+        } else if (f < 0.86) {   // tranches
+          const t = R() * 2 * (W + H); z = (R() - 0.5) * D;
+          if (t < W) { x = t - W / 2; y = H / 2; } else if (t < 2 * W) { x = t - 1.5 * W; y = -H / 2; } else if (t < 2 * W + H) { x = -W / 2; y = t - 2 * W - H / 2; } else { x = W / 2; y = t - 2 * W - 1.5 * H; }
+          ok = true;
+        } else {   // anneaux des bobines
+          const side = R() < 0.5 ? -78 : 78, a = R() * Math.PI * 2, rr = 36 + gauss() * 3;
+          x = side + Math.cos(a) * rr; y = 8 + Math.sin(a) * rr; z = (R() - 0.5) * D; ok = true;
+        }
+      }
+      put(S2, i, x, y, z); }
+    /* balle de tennis : une sphère, et sa couture qui fait le tour */
+    { const onSeam = R() < 0.16; let x, y, z;
+      if (onSeam) {
+        const t = R() * Math.PI * 2, a = 0.75, b = 0.25;
+        x = a * Math.cos(t) + b * Math.cos(3 * t); y = a * Math.sin(t) - b * Math.sin(3 * t); z = 2 * Math.sqrt(a * b) * Math.sin(2 * t);
+        const l = Math.hypot(x, y, z), r = 158 + gauss() * 3; x = x / l * r; y = y / l * r; z = z / l * r; seam[i] = 1;
+      } else {
+        const th = R() * Math.PI * 2, ph = Math.acos(2 * R() - 1), r = 150 + gauss() * 7;
+        x = r * Math.sin(ph) * Math.cos(th); y = r * Math.cos(ph); z = r * Math.sin(ph) * Math.sin(th);
+      }
+      put(S3, i, x, y, z); }
+    /* anneau d'objectif : un tore épais et une fine bague intérieure */
+    { const a = R() * Math.PI * 2; let r, t;
+      if (R() < 0.82) { const b = R() * Math.PI * 2, rr = 44 * Math.sqrt(R()); r = 190 + Math.cos(b) * rr; t = Math.sin(b) * rr * 0.8; }
+      else { r = 128 + gauss() * 4; t = gauss() * 5; }
+      put(S4, i, Math.cos(a) * r, Math.sin(a) * r, t); }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(home, 3));
   geo.setAttribute('aUv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(seeds, 1));
+  geo.setAttribute('aS1', new THREE.BufferAttribute(S1, 3)); geo.setAttribute('aS2', new THREE.BufferAttribute(S2, 3));
+  geo.setAttribute('aS3', new THREE.BufferAttribute(S3, 3)); geo.setAttribute('aS4', new THREE.BufferAttribute(S4, 3));
+  geo.setAttribute('aSeam', new THREE.BufferAttribute(seam, 1));
   const trail = Array.from({ length: TRAIL }, () => V(1e5, 1e5, 0));
   const pU = {
     uTime: { value: 0 }, uAssemble: { value: reduce ? 1 : 0 }, uScatter: { value: 0 }, uSize: { value: step * 1.15 }, uPxH: { value: 500 },
-    uTrail: { value: trail }, uBurst: { value: new THREE.Vector2() }, uBurstT: { value: 99 }, uNight: night, uAlpha: { value: 1 }, uScale: { value: 1 }
+    uTrail: { value: trail }, uBurst: { value: new THREE.Vector2() }, uBurstT: { value: 99 }, uNight: night, uAlpha: { value: 1 }, uScale: { value: 1 }, uShape: { value: 0 }
   };
   const vertexShader = `
-      attribute vec2 aUv; attribute float aSeed;
-      uniform float uTime, uAssemble, uScatter, uSize, uPxH, uBurstT, uScale;
+      attribute vec2 aUv; attribute float aSeed, aSeam; attribute vec3 aS1, aS2, aS3, aS4;
+      uniform float uTime, uAssemble, uScatter, uSize, uPxH, uBurstT, uScale, uShape;
       uniform vec2 uBurst; uniform vec3 uTrail[${TRAIL}];
-      varying vec2 vUv; varying float vSeed, vA, vZ;
+      varying vec2 vUv; varying float vSeed, vA, vZ, vHeat, vSeam, vCore, vHalo;
+      vec3 shapeAt(float k){
+        if (k < .5) return position;
+        if (k < 1.5) return aS1;
+        if (k < 2.5) return aS2;
+        if (k < 3.5) { float a = uTime*.35; return vec3(aS3.x*cos(a) + aS3.z*sin(a), aS3.y, -aS3.x*sin(a) + aS3.z*cos(a)); }
+        if (k < 4.5) return aS4;
+        return position;
+      }
+      /* un champ de tourbillons doux : les particules s'enroulent en changeant de forme */
+      vec3 flow(vec3 p, float t){
+        return vec3(sin(p.y*.011 + t*1.3) + sin(p.z*.017 - t),
+                    sin(p.z*.013 + t*1.1) + sin(p.x*.015 + t*.7),
+                    sin(p.x*.012 - t*.9) + sin(p.y*.016 + t*1.2));
+      }
       void main(){
-        vec3 p = position;
+        float ka = floor(uShape), tt = uShape - ka;
+        float st = clamp(tt*1.6 - aSeed*.6, 0., 1.); st = st*st*(3. - 2.*st);
+        vec3 p = mix(shapeAt(ka), shapeAt(ka + 1.), st);
+        float mid = sin(3.14159*st);
+        // en transition, chaque particule part dans le tourbillon puis se pose dans sa nouvelle forme
+        p += flow(p, uTime*.6 + aSeed*6.) * mid * (70. + 90.*aSeed);
+        float ra = mid * (aSeed - .5) * 1.6, cr = cos(ra), sr = sin(ra);
+        p.xz = mat2(cr, -sr, sr, cr) * p.xz;
         vec3 rnd = (vec3(fract(aSeed*91.7), fract(aSeed*53.3), fract(aSeed*17.1)) - .5) * vec3(1400., 1400., 1000.);
         float as = clamp(uAssemble*1.6 - aSeed*.6, 0., 1.);
-        p += rnd * (1. - as*as*(3.-2.*as));
-        p.x += sin(uTime*.8 + aSeed*30. + position.y*.03)*1.1;
-        p.y += cos(uTime*.7 + aSeed*20. + position.x*.03)*1.1;
-        float n = .65 + .7*fract(aSeed*13.7 + sin(position.x*.05 + position.y*.07)*.5);
-        vec3 disp = vec3(0.);
+        float ae = as*as*(3.-2.*as);
+        p += rnd * (1. - ae) + flow(p + rnd, uTime) * 120. * (1. - ae) * as;
+        // la vie au repos : un frémissement lent, comme une poussière en suspension
+        p += flow(p*.6 + aSeed*40., uTime*.5) * (2.2 + 3.*step(.8, aSeed));
+        // quelques particules s'échappent et flottent autour de la forme, comme une poussière lumineuse
+        float stray = step(.93, fract(aSeed*5.17));
+        p += stray * (flow(p*.4 + aSeed*90., uTime*.25 + aSeed*9.) * 26. + normalize(p + .001) * (14. + 30.*fract(aSeed*3.3)));
+        float n = .65 + .7*fract(aSeed*13.7 + sin(p.x*.05 + p.y*.07)*.5);
+        vec3 disp = vec3(0.); float heat = 0.;
         for (int i = 0; i < ${TRAIL}; i++) {
           vec3 tr = uTrail[i];
           if (tr.z < .01) continue;
           vec2 d = p.xy - tr.xy; float dl = length(d);
-          float rad = (44. + 40.*tr.z) * n;
-          float f = pow(max(0., 1. - dl/rad), 3.) * tr.z;
+          float rad = (60. + 55.*tr.z) * n;
+          float f = pow(max(0., 1. - dl/rad), 2.2) * tr.z;
           vec2 dir = d / max(dl, .001);
-          disp.xy += dir * f * 11. + vec2(-dir.y, dir.x) * f * 5.;   // une onde douce, pas une explosion
-          disp.z += f * 26. + (aSeed - .5) * f * 30.;
+          // la souris souffle et fait tourner les particules : un remous, pas une explosion
+          disp.xy += dir * f * 20. + vec2(-dir.y, dir.x) * f * 34.;
+          disp.z += f * 40. + (aSeed - .5) * f * 60.;
+          heat += f;
         }
         p += disp;
         float bt = uBurstT / .2, amp = bt * exp(1. - bt);
@@ -111,34 +188,45 @@ async function start() {
         float bf = max(0., 1. - bl/330.) * amp;
         p.xy += bd/max(bl, .001) * bf * (60. + aSeed*190.);
         p.z += (aSeed - .5) * bf * 340.;
-        vec3 dir = normalize(vec3(position.xy*.006 + vec2(aSeed-.5, fract(aSeed*7.)-.5), aSeed-.3));
+        vec3 dir = normalize(vec3(p.xy*.006 + vec2(aSeed-.5, fract(aSeed*7.)-.5), aSeed-.3));
         p += dir * uScatter * (80. + aSeed*420.);
         p.y += uScatter*uScatter*160.*aSeed;
         vec4 mv = modelViewMatrix * vec4(p, 1.);
         gl_Position = projectionMatrix * mv;
-        float tw = .82 + .18*sin(uTime*3. + aSeed*60.);
-        gl_PointSize = clamp(uSize * uScale * uPxH / -mv.z * tw * (.7 + aSeed*.6), 1., 22.);   // les points suivent la taille du logo
-        vUv = aUv; vSeed = aSeed; vZ = position.z / ${DEPTH}.;
+        float big = step(.94, fract(aSeed*7.13)) * .9;
+        // un petit nombre de particules sont des halos : larges, très transparents, ils font la lueur du cœur
+        vHalo = step(fract(aSeed*3.71), .045);
+        gl_PointSize = clamp(uSize * uScale * uPxH / -mv.z * (.55 + aSeed*.75 + big) * (1. + mid*.25) * (1. + vHalo*7.), 1., 26. + vHalo*90.);
+        vUv = aUv; vSeed = aSeed; vZ = p.z / ${DEPTH}.; vHeat = clamp(heat*1.4 + mid*.35 + bf, 0., 1.);
+        vSeam = aSeam * (1. - abs(uShape - 3.)) ; vSeam = clamp(vSeam, 0., 1.);
+        vCore = 1. - clamp(length(p) / 210., 0., 1.);
         vA = (1. - uScatter*.85) * (.25 + .75*as);
       }`;
   const fragmentShader = `
       uniform float uNight, uTime, uAlpha;
-      varying vec2 vUv; varying float vSeed, vA, vZ;
+      varying vec2 vUv; varying float vSeed, vA, vZ, vHeat, vSeam, vCore, vHalo;
       void main(){
         float d = length(gl_PointCoord - .5);
         if (d > .5) discard;
-        float a = smoothstep(.5, .12, d);
-        vec3 navy = vec3(.16,.2,.4), lav = vec3(.5,.43,.97), gold = vec3(.9,.75,.4), teal = vec3(.27,.55,.62);
-        float g = vUv.y + .12*sin(uTime*.5 + vUv.x*5.);
-        vec3 aube = mix(navy, lav, smoothstep(.05, .95, g));
-        aube = mix(aube, teal, smoothstep(.55, 1., vUv.x - vUv.y*.4) * .55);
-        aube *= .78 + .3*(vZ + .5);
-        aube = mix(aube, gold, step(.9, vSeed));
-        float sweep = smoothstep(.07, 0., abs(vUv.x*.6 + vUv.y*.4 - mod(uTime*.12, 1.6) + .2));
-        aube += sweep * .45;
-        aube = mix(aube, vec3(1.), step(.965, vSeed)*.85);
-        vec3 nuit = vec3(mix(.45, 1., vSeed) * (.75 + .3*(vZ + .5))) + sweep*.3;
-        gl_FragColor = vec4(mix(aube, nuit, uNight), a * vA * uAlpha);
+        if (vHalo > .5) {
+          float h = exp(-d*d*16.) * (.05 + .16*smoothstep(.2, .9, vCore) + .12*vHeat);
+          gl_FragColor = vec4(mix(vec3(1., .72, .98), vec3(1.), .4) * mix(1., .5, uNight), h * vA * uAlpha * mix(1., .5, uNight));
+          return;
+        }
+        float a = smoothstep(.5, .36, d);
+        /* violet profond, magenta, rose, éclats blancs : la matière lumineuse du logo */
+        vec3 deep = vec3(.50,.10,.84), vio = vec3(.70,.22,.96), mag = vec3(.90,.33,.93), pink = vec3(1.,.64,.95);
+        float k = fract(vSeed*7.31);
+        vec3 c = k < .34 ? deep : k < .66 ? vio : k < .9 ? mag : pink;
+        c = mix(c, pink, smoothstep(.35, .95, vCore) * .55);
+        c *= .86 + .22*(vZ + .5);
+        // le cœur du logo et les remous de la souris s'illuminent, jusqu'au blanc
+        c = mix(c, vec3(1., .93, 1.), clamp(vHeat*.85 + smoothstep(.55, 1., vCore)*.3, 0., 1.) * mix(1., .55, uNight));
+        float tw = step(.955, vSeed) * (.5 + .5*sin(uTime*4. + vSeed*80.));
+        c = mix(c, vec3(1.), max(tw, vSeam*.9));
+        float alpha = a * vA * uAlpha;
+        // la nuit, les particules s'additionnent : le logo brille sur le ciel noir
+        gl_FragColor = vec4(c * mix(1., .62, uNight), alpha * mix(1., .42, uNight));
       }`;
   // le logo respecte la profondeur des décors : il passe derrière les murs et par la fenêtre, comme un vrai objet
   const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, uniforms: pU, vertexShader, fragmentShader });
@@ -313,7 +401,7 @@ async function start() {
     const UL = Math.max(1, U.h - vh), PL = Math.max(1, P.h - vh), CL = Math.max(1, C.h - vh), GL = Math.max(1, G.h - vh);
     const end = Math.max(G.top + GL + vh, document.documentElement.scrollHeight - vh);
     const wideX = innerWidth / vh > 1.25 ? 330 * Math.min(1, innerWidth / vh / 1.67) : 0;
-    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, portal: 0, bill: 0, cut: false, ...o });
+    const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, portal: 0, bill: 0, sh: 0, cut: false, ...o });
     const lakeFar = at(LAKE, 0, 60, -2000);
     const lakeLogo = at(LAKE, 0, 135, 0);
     const roomLogo = V(100, 205, 0);
@@ -323,40 +411,40 @@ async function start() {
     const tall = camera.aspect < 0.95;
     return [
       /* 1. Accueil : le lac, le logo posé au-dessus de l'eau */
-      k(0, 'lac', at(LAKE, 0, 120, 1500), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: tall ? 1.15 : 1.45, refl: 1 }),
-      k(vh * 0.35, 'lac', at(LAKE, 0, 120, 1560), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: tall ? 1.15 : 1.45, refl: 1 }),
+      k(0, 'lac', at(LAKE, 0, 120, 1500), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: tall ? 1.15 : 1.45, refl: 1, sh: 0 }),
+      k(vh * 0.35, 'lac', at(LAKE, 0, 120, 1560), at(LAKE, 0, 70, -500), { lg: lakeLogo, ls: tall ? 1.15 : 1.45, refl: 1, sh: 0 }),
       /* 2. On recule : on passe la fenêtre, on est dans la chambre et on regarde encore dehors */
-      k(U.top + UL * 0.12, 'chambre', at(W0, 0, 0, 330), lakeFar, { lg: at(W0, 0, -10, -900), ls: 0.75, refl: 0.4, par: 0.3 }),
+      k(U.top + UL * 0.12, 'chambre', at(W0, 0, 0, 330), lakeFar, { lg: at(W0, 0, -10, -900), ls: 0.75, refl: 0.4, par: 0.3, sh: 0.45 }),
       /* le logo entre par la fenêtre ouverte, derrière nous */
-      k(U.top + UL * 0.3, 'chambre', at(W0, 230, -40, 360), V(-160, 160, -470), { lg: at(W0, 0, -15, 70), ls: 0.26, par: 0.3 }),
+      k(U.top + UL * 0.3, 'chambre', at(W0, 230, -40, 360), V(-160, 160, -470), { lg: at(W0, 0, -15, 70), ls: 0.26, par: 0.3, sh: 1 }),
       /* 3. La chambre : on se retourne doucement, le logo est entré avec nous */
-      k(U.top + UL * 0.55, 'chambre', V(470, 150, 390), V(-260, 120, -420), { lg: roomLogo, ls: 0.42 }),
-      k(U.top + UL * 0.95, 'chambre', V(430, 120, 330), V(-300, 130, -360), { lg: roomLogo, ls: 0.42 }),
+      k(U.top + UL * 0.55, 'chambre', V(470, 150, 390), V(-260, 120, -420), { lg: roomLogo, ls: 0.42, sh: 1 }),
+      k(U.top + UL * 0.95, 'chambre', V(430, 120, 330), V(-300, 130, -360), { lg: roomLogo, ls: 0.42, sh: 1 }),
       /* 4. Les cassettes : face à l'étagère */
-      k(P.top, 'chambre', V(420, 240, 200), shelf, { lg: V(-380, 340, 330), ls: 0.42, la: 1, par: 0.6 }),
-      k(P.top + PL, 'chambre', V(380, 230, 180), shelf, { lg: V(-380, 340, 330), ls: 0.42, la: 1, par: 0.6 }),
+      k(P.top, 'chambre', V(420, 240, 200), shelf, { lg: V(-380, 340, 330), ls: 0.42, la: 1, par: 0.6, sh: 2 }),
+      k(P.top + PL, 'chambre', V(380, 230, 180), shelf, { lg: V(-380, 340, 330), ls: 0.42, la: 1, par: 0.6, sh: 2 }),
       /* 5. On plonge dans l'écran de montage, qui montre le court en direct. Le logo nous accompagne, toujours
          au même endroit du cadre : quand on passe sur le vrai court, il est exactement là où il était. */
-      k(C.top - vh * 0.25, 'chambre', at(SC, 0, 10, 330), SC, { lg: at(SC, 0, 10 - DV * 10 / 330, 330 - DV), ls: LS_DIVE, par: 0, bill: 1, portal: 1 }),
-      k(C.top + CL * 0.06, 'chambre', at(SC, 0, 0, 118), SC, { lg: at(SC, 0, 0, 118 - DV), ls: LS_DIVE, par: 0, bill: 1, portal: 1 }),
+      k(C.top - vh * 0.25, 'chambre', at(SC, 0, 10, 330), SC, { lg: at(SC, 0, 10 - DV * 10 / 330, 330 - DV), ls: LS_DIVE, par: 0, bill: 1, portal: 1, sh: 2 }),
+      k(C.top + CL * 0.06, 'chambre', at(SC, 0, 0, 118), SC, { lg: at(SC, 0, 0, 118 - DV), ls: LS_DIVE, par: 0, bill: 1, portal: 1, sh: 3 }),
       /* 6. On est passé de l'autre côté de l'écran : le même plan, mais en vrai. On descend sur le terrain */
-      k(C.top + CL * 0.06 + 1, 'court', at(COURT, 0, 2350, 1), at(COURT, 0, -300, 0), { lg: courtTop, ls: LS_TOP, par: 0, bill: 1, cut: true }),
-      k(C.top + CL * 0.3, 'court', at(COURT, 0, 1000, 1500), at(COURT, 0, -200, 0), { lg: at(COURT, 0, 170, 60), ls: 0.55 }),
-      k(C.top + CL * 0.65, 'court', at(COURT, 0, -90, 920), at(COURT, 0, -230, -250), { lg: at(COURT, 0, -60, -120), ls: 0.5 }),
-      k(C.top + CL, 'court', at(COURT, 0, 2050, 760), at(COURT, 0, -260, -40), { lg: at(COURT, 0, 160, 0), ls: 0.6 }),
+      k(C.top + CL * 0.06 + 1, 'court', at(COURT, 0, 2350, 1), at(COURT, 0, -300, 0), { lg: courtTop, ls: LS_TOP, par: 0, bill: 1, cut: true, sh: 3 }),
+      k(C.top + CL * 0.3, 'court', at(COURT, 0, 1000, 1500), at(COURT, 0, -200, 0), { lg: at(COURT, 0, 170, 60), ls: 0.55, sh: 3 }),
+      k(C.top + CL * 0.65, 'court', at(COURT, 0, -90, 920), at(COURT, 0, -230, -250), { lg: at(COURT, 0, -60, -120), ls: 0.5, sh: 3 }),
+      k(C.top + CL, 'court', at(COURT, 0, 2050, 760), at(COURT, 0, -260, -40), { lg: at(COURT, 0, 160, 0), ls: 0.6, sh: 3 }),
       /* 7. Profil : on prend de la hauteur, le court reste en fond, le logo s'efface */
-      k(A.top + vh * 0.4, 'court', at(COURT, 0, 2700, 2300), at(COURT, 0, 400, 0), { op: 0.2, lg: at(COURT, 0, 700, 0), ls: 0.6, la: 0.8, scat: 0.25 }),
+      k(A.top + vh * 0.4, 'court', at(COURT, 0, 2700, 2300), at(COURT, 0, 400, 0), { op: 0.2, lg: at(COURT, 0, 700, 0), ls: 0.6, la: 0.8, scat: 0.25, sh: 3 }),
       /* 8. On s'envole vers la galerie : le logo reste au cœur du globe, les images tournent autour */
-      k(G.top - vh * 0.7, 'gal', at(GAL, 0, -900, 3800), GAL, { op: 0.8, lg: GAL, ls: 1.2 }),
-      k(G.top, 'gal', at(GAL, 0, 150, 2500), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0 }),
-      k(G.top + GL, 'gal', at(GAL, 0, -60, 2250), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0 }),
+      k(G.top - vh * 0.7, 'gal', at(GAL, 0, -900, 3800), GAL, { op: 0.8, lg: GAL, ls: 1.2, sh: 3.55 }),
+      k(G.top, 'gal', at(GAL, 0, 150, 2500), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0, sh: 4 }),
+      k(G.top + GL, 'gal', at(GAL, 0, -60, 2250), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0, sh: 4 }),
       /* 9. Contact : les images se rangent, le logo revient */
       // sur écran large, le logo se pose à droite du titre ; sur téléphone, il reste centré sous le texte
-      k(G.top + GL + vh * 0.75, 'gal', at(GAL, 0, 320, 1500), at(GAL, 0, 220, 0), { lg: at(GAL, wideX, wideX ? 150 : -40, 0), ls: wideX ? 1.25 : 1 }),
-      k(end + 1, 'gal', at(GAL, 0, 320, 1450), at(GAL, 0, 220, 0), { lg: at(GAL, wideX, wideX ? 160 : -40, 0), ls: wideX ? 1.3 : 1 })
+      k(G.top + GL + vh * 0.75, 'gal', at(GAL, 0, 320, 1500), at(GAL, 0, 220, 0), { lg: at(GAL, wideX, wideX ? 150 : -40, 0), ls: wideX ? 1.25 : 1, sh: 5 }),
+      k(end + 1, 'gal', at(GAL, 0, 320, 1450), at(GAL, 0, 220, 0), { lg: at(GAL, wideX, wideX ? 160 : -40, 0), ls: wideX ? 1.3 : 1, sh: 5 })
     ];
   }
-  const cam = { snap: false, portal: 0, bill: 0, pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
+  const cam = { snap: false, portal: 0, bill: 0, pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0, sh: 0 };
   let lastZone = 'lac';
   /* Courbe de Catmull-Rom entre les images clés : la caméra et le logo glissent sans s'arrêter à chaque clé.
      Les coupes franches et la plongée dans l'écran (où le logo doit rester collé au cadre) restent en ligne droite. */
@@ -375,7 +463,7 @@ async function start() {
     const t = b.cut ? (y >= b.y ? 1 : 0) : straight ? ease(raw) : raw * raw * (3 - 2 * raw) * 0.35 + raw * 0.65;
     const mix = f => a[f] + (b[f] - a[f]) * t;
     cam.op = mix('op'); cam.draw = mix('draw'); cam.scat = mix('scat'); cam.gal = mix('gal');
-    cam.ls = mix('ls'); cam.la = mix('la'); cam.par = mix('par'); cam.refl = mix('refl');
+    cam.ls = mix('ls'); cam.la = mix('la'); cam.sh = mix('sh'); cam.par = mix('par'); cam.refl = mix('refl');
     if (straight) {
       cam.tgt.lerpVectors(a.tgt, b.tgt, t); cam.lg.lerpVectors(a.lg, b.lg, t); cam.pos.lerpVectors(a.pos, b.pos, t);
     } else {
@@ -470,7 +558,7 @@ async function start() {
   let lastOp = -1, slow = 0, frames = 0;
   const mouseL = new THREE.Vector2(1e5, 1e5);
   const toCam = V(), wp = V(), outV = V(), tmpT = V(), eul = new THREE.Euler(), logoPos = V();
-  let logoS = 1, logoReady = false;
+  let logoS = 1, logoReady = false, shapeS = 0;
   resize();
   const sheetEl = document.getElementById('sheet'), lbEl = document.getElementById('lb'), reelEl = document.getElementById('reelModal');
   function frame() {
@@ -493,6 +581,10 @@ async function start() {
     if (assembling && pU.uAssemble.value < 1) pU.uAssemble.value = Math.min(1, pU.uAssemble.value + dt / 2.4);
     pU.uBurstT.value += dt;
     pU.uScatter.value = cam.scat;
+    // la forme suit le défilement avec un léger amorti ; la nuit, les particules s'additionnent et brillent
+    shapeS += (cam.sh - shapeS) * (1 - Math.exp(-dt * 5)); pU.uShape.value = shapeS;
+    const blend = night.value > 0.5 ? THREE.AdditiveBlending : THREE.NormalBlending;
+    if (pMat.blending !== blend) { pMat.blending = blend; rMat.blending = blend; }
 
     camera.position.copy(cam.pos);
     if (!reduce && pointerIn && cam.par > 0) { camera.position.x += ndc.x * 40 * cam.par; camera.position.y += ndc.y * 26 * cam.par; }
