@@ -509,6 +509,7 @@ addEventListener('keydown', e => {
   else if ($('#lb').classList.contains('open')) $('#lb').classList.remove('open');
   else if (court.on) endRally();
   else if ($('#sheet').classList.contains('open')) $('#close').click();
+  else if ($('#pidx').classList.contains('open')) closeIdx();
 });
 
 /* ---------------- Mesures en cache : on ne lit jamais la mise en page pendant l'animation ---------------- */
@@ -903,3 +904,29 @@ $('#copyMail').addEventListener('click', async e => {
   b.classList.add('ok'); clearTimeout(b._t);
   b._t = setTimeout(() => { b.textContent = '[ Copier l’adresse ]'; b.classList.remove('ok'); }, 2200);
 });
+
+/* Index des projets : toute la liste d'un coup d'œil ; au survol, la couverture suit la souris */
+function buildIdx() {
+  $('#idxCount').textContent = `[ Index · ${projets.length} projets ]`;
+  $('#idxList').innerHTML = projets.map((p, i) => `<li style="--k:${i}"><a href="#${esc(p.slug)}" data-cover="${esc(p.couverture)}" style="--c:${COLORS[p.categorie] || 'var(--ink)'}"><span class="mono n">${p2(i + 1)}</span><span class="t">${esc(p.titre)}</span><span class="mono c"><i></i>${esc(p.categorie)}</span><span class="mono y">${esc(p.annee)}</span></a></li>`).join('');
+}
+function openIdx() {
+  if (!$('#idxList').children.length) buildIdx();
+  $('#pidx').classList.add('open'); lenis?.stop(); document.body.style.overflow = 'hidden';
+  $('#idxX').focus({ preventScroll: true });
+}
+function closeIdx() { $('#pidx').classList.remove('open'); $('#idxPrev').classList.remove('on'); if (!$('#sheet').classList.contains('open')) { lenis?.start(); document.body.style.overflow = ''; } }
+$('#idxBtn').onclick = openIdx;
+$('#idxX').onclick = closeIdx;
+$('#idxList').addEventListener('click', e => { if (e.target.closest('a')) closeIdx(); });
+{
+  const prev = $('#idxPrev'); let px = 0, py = 0, tx = 0, ty = 0, raf = 0;
+  const move = () => { px += (tx - px) * 0.18; py += (ty - py) * 0.18; prev.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-50%)`; if (Math.abs(tx - px) + Math.abs(ty - py) > 0.5) raf = requestAnimationFrame(move); else raf = 0; };
+  $('#idxList').addEventListener('pointermove', e => { tx = e.clientX + 150; ty = e.clientY; if (!raf) raf = requestAnimationFrame(move); });
+  $('#idxList').addEventListener('pointerover', e => {
+    const a = e.target.closest('a'); if (!a || !fine) return;
+    if (prev.getAttribute('src') !== a.dataset.cover) prev.src = a.dataset.cover;
+    prev.classList.add('on');
+  });
+  $('#idxList').addEventListener('pointerleave', () => prev.classList.remove('on'));
+}
