@@ -132,7 +132,7 @@ Promise.all([
   $('#ville').textContent = s.ville;
   $('#accroche').textContent = s.accroche;
   buildBio(s.bio);
-  $('#dispo').textContent = s.disponibilite;
+  $('#dispo').textContent = s.disponibilite; $('#cDispo').textContent = s.disponibilite;
   $('#mail').textContent = s.email; $('#mail').href = 'mailto:' + s.email; $('#hudMail').href = 'mailto:' + s.email;
   $('#li').href = s.linkedin; $('#cv').href = encodeURI(s.cv);
   $('#gear').innerHTML = (s.materiel || []).map(g => `<li>${esc(g.nom)}<span>${esc(g.detail)}</span></li>`).join('');
@@ -447,8 +447,12 @@ document.fonts && document.fonts.ready.then(() => measureAll());
 if (fine) root.classList.add('fx');
 const cLabel = $('#cLabel');
 let lx = mx, ly = my;
-const dot = document.createElement('i'); dot.className = 'cur-dot'; dot.setAttribute('aria-hidden', 'true'); document.body.appendChild(dot);
-if (fine) { addEventListener('pointermove', () => dot.classList.add('on'), { once: true }); document.addEventListener('pointerleave', () => dot.classList.remove('on')); document.addEventListener('pointerenter', () => dot.classList.add('on')); }
+const cText = document.createElement('span'); cLabel.appendChild(cText);
+// l'étiquette suit la souris dès l'évènement (pas d'attente de l'image suivante) et disparaît quand on quitte la fenêtre
+if (fine) {
+  addEventListener('pointermove', e => { cLabel.style.transform = `translate(${e.clientX + 16}px,${e.clientY + 18}px)`; }, { passive: true });
+  document.documentElement.addEventListener('mouseleave', () => cLabel.classList.remove('on'));
+}
 
 let lastOver = null;
 function updateCursor(el) {
@@ -459,9 +463,8 @@ function updateCursor(el) {
   else if (el.closest('.tapes-pin') && !el.closest('button,a')) label = '[ Glisser / défiler ]';
   else if (el.closest('.gal-pin') && !el.closest('button,a')) label = document.body.dataset.ghover ? '[ Ouvrir ]' : '[ Glisser ]';
   else if (el.closest('.media')) label = '[ Voir ]';
-  cLabel.textContent = label;
+  if (label) cText.textContent = label;
   cLabel.classList.toggle('on', !!label);
-  dot.classList.toggle('hot', !!label || !!el.closest('a,button,label,[role=button]'));
 }
 document.addEventListener('pointerover', e => { lastOver = e.target; updateCursor(lastOver); });
 
@@ -612,8 +615,6 @@ function frame(time) {
   lx += (mx - lx) * 0.06; ly += (my - ly) * 0.06;
   const nx = lx / innerWidth - 0.5, ny = ly / innerHeight - 0.5;
   if (fine) {
-    if (vx || vy || cLabel.classList.contains('on')) cLabel.style.transform = `translate(${mx + 14}px,${my + 12}px)`;
-    if (vx || vy) dot.style.transform = `translate(${mx}px,${my}px)`;
     lensFrame(vx, vy);
     if (++cursorTick % 12 === 0 && lastOver) updateCursor(document.elementFromPoint(mx, my) || lastOver);
   }
@@ -814,3 +815,12 @@ function rally() {
   if (b0) { ball.x = b0[0]; ball.y = b0[1]; }
 }
 console.log('%c[ Psst. Tape « ace » sur le site. ]', 'font:13px monospace');
+
+/* Contact : copier l'adresse en un clic (pratique quand aucune messagerie n'est configurée) */
+$('#copyMail').addEventListener('click', async e => {
+  const b = e.currentTarget, mail = $('#mail').textContent.trim();
+  try { await navigator.clipboard.writeText(mail); b.textContent = '[ Adresse copiée ✓ ]'; }
+  catch (err) { location.href = 'mailto:' + mail; return; }
+  b.classList.add('ok'); clearTimeout(b._t);
+  b._t = setTimeout(() => { b.textContent = '[ Copier l’adresse ]'; b.classList.remove('ok'); }, 2200);
+});

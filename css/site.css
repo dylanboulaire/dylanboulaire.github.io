@@ -323,7 +323,11 @@ html:not(.gl) .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minm
 .mail{display:inline-block;font-weight:400;font-size:clamp(26px,4.6vw,74px);line-height:1.05;letter-spacing:-.02em;text-decoration:none;overflow-wrap:anywhere}
 .links{display:flex;flex-wrap:wrap;gap:12px 26px;margin:34px 0 0}
 .links a{text-decoration:none;padding:6px 0;border-bottom:1px solid var(--line)}
-.links a:hover{border-color:var(--ink)}
+.links a,.links button{text-decoration:none;padding:6px 0;border-bottom:1px solid var(--line);transition:border-color .3s,color .3s}
+.links a:hover,.links button:hover{border-color:var(--ink)}
+.links button{text-transform:inherit;letter-spacing:inherit}
+.links button.ok{color:#3f9a5a;border-color:currentColor}
+.c-dispo{margin:44px 0 0}
 .bigmark{display:block;width:min(70vw,620px);aspect-ratio:628/758;margin:70px auto -32%;background:#fff;opacity:.45;-webkit-mask:url(../assets/logo/logo.svg) center/contain no-repeat;mask:url(../assets/logo/logo.svg) center/contain no-repeat}
 .credits{position:relative;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:18px 0 calc(var(--frame) + 64px);color:var(--soft)}
 
@@ -404,8 +408,9 @@ html:not(.gl) .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minm
 .lb button,.reel-modal button{position:absolute;top:calc(var(--frame) + 56px);right:calc(var(--frame) + var(--pad));color:#fff;font-family:var(--mono);font-size:12px;letter-spacing:.08em;padding:9px 14px;border:1px solid #fff5;border-radius:99px}
 
 /* ---------- Curseur : le curseur normal, la fumée lumineuse, et une étiquette sur ce qui se manipule ---------- */
-.c-label{position:fixed;left:0;top:0;pointer-events:none;z-index:130;display:none;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#fff;mix-blend-mode:difference;white-space:nowrap;opacity:0;transition:opacity .25s}
-.c-label.on{opacity:1}
+.c-label{position:fixed;left:0;top:0;pointer-events:none;z-index:130;display:none;will-change:transform}
+.c-label span{display:block;padding:6px 11px 5px;border-radius:99px;background:rgba(24,26,48,.86);box-shadow:0 4px 18px rgba(24,26,48,.25);font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#fff;white-space:nowrap;opacity:0;transform:scale(.85) translateY(4px);transform-origin:0 0;transition:opacity .2s,transform .3s cubic-bezier(.2,.9,.3,1.2)}
+.c-label.on span{opacity:1;transform:none}
 html.fx .c-label{display:block}
 body.racket .c-label{opacity:0!important}
 body.racket{cursor:none}
@@ -437,17 +442,10 @@ html.gl .bigmark{visibility:hidden;flex:1 1 auto;width:auto;aspect-ratio:auto;mi
 :root[data-mode=nuit] .tape-title{text-shadow:none}
 
 /* la souris disparaît : seule la fumée lumineuse suit le pointeur */
-@media (pointer:fine){
-  html.gl,html.gl *{cursor:none!important}
-  html.gl :is(.sheet,.lb,.reel-modal),html.gl :is(.sheet,.lb,.reel-modal) *{cursor:auto!important}
-  html.gl :is(.sheet,.lb,.reel-modal) :is(a,button),html.gl :is(.sheet,.lb,.reel-modal) :is(a,button) *{cursor:pointer!important}
-}
-/* un point lumineux marque la pointe de la souris (la fumée suit derrière) */
-.cur-dot{position:fixed;left:0;top:0;z-index:200;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(33,43,69,.55),0 0 10px 2px rgba(169,155,255,.9);pointer-events:none;opacity:0;scale:.5;transition:opacity .3s,scale .35s cubic-bezier(.3,1.6,.5,1),background .25s;will-change:transform}
-html.gl .cur-dot.on{opacity:1}
-/* sur un élément cliquable, le point s'ouvre en anneau : on sait qu'on peut cliquer */
-.cur-dot.hot{scale:1.6;background:rgba(255,255,255,.25);box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgba(33,43,69,.5),0 0 14px 2px rgba(169,155,255,.8)}
-body:has(.sheet.open) .cur-dot,body:has(.lb.open) .cur-dot,body.racket .cur-dot{opacity:0!important}
+/* le vrai curseur du système reste visible (aucun décalage, même quand la 3D travaille) :
+   il devient une main sur ce qui se clique, et une petite étiquette dit ce que fera le clic */
+.tape,.vhs3d,.gal-grid li,.media{cursor:pointer}
+.tapes-pin{cursor:grab}
 
 /* interrupteur Aube / Nuit : un vrai bouton, qu'on voit cliquable */
 .mode-sw{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:99px;background:color-mix(in srgb,var(--bg) 80%,transparent);transition:border-color .3s,background .3s,transform .2s}
