@@ -149,6 +149,7 @@ Promise.all([
   render(false);
   buildGallery();
   setupLenses();
+  setupReveals();
   openFromHash(true);
 }).catch(err => {
   console.error(err);
@@ -316,12 +317,27 @@ function channelSwitch() {
 }
 
 function ytId(u) { const m = String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
+/* dimensions connues des images et aperçus des PDF : la mosaïque se construit sans sauter au chargement */
+let DIMS = {}, DOCS = {};
+fetch('media/dimensions.json').then(r => r.json()).then(d => { DIMS = d; }).catch(() => {});
+fetch('media/docs/apercus/index.json').then(r => r.json()).then(d => { DOCS = d; }).catch(() => {});
+const docName = src => String(src).split('/').pop().replace(/\.pdf$/i, '');
 function mediaHTML(m) {
-  const t = `<span class="t">${esc(m.titre)}<small>${esc(m.info)}</small></span>`;
-  if (m.type === 'youtube') { const id = ytId(m.src); return `<button class="media" data-yt="${esc(id)}"><img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.outerHTML='<span class=ph>▶</span>'"><span class="play">▶ Lire</span>${t}</button>`; }
-  if (m.type === 'image') return `<button class="media" data-img="${esc(m.src)}"><img src="${esc(m.src)}" alt="${esc(m.titre)}" loading="lazy">${t}</button>`;
-  if (m.type === 'video') return `<div class="media"><video src="${esc(m.src)}" controls preload="metadata"></video>${t}</div>`;
-  return `<a class="media" href="${esc(encodeURI(m.src))}" target="_blank" rel="noopener"><span class="ph">[ PDF ]</span><span class="t">${esc(m.titre)}<small>${esc(m.info || 'Ouvrir le document')}</small></span></a>`;
+  const t = `<span class="t">${esc(m.titre)}${m.info ? `<small>${esc(m.info)}</small>` : ''}</span>`;
+  if (m.type === 'youtube') {
+    const id = ytId(m.src), tall = /shorts\//.test(m.src);
+    return `<button class="media vid${tall ? ' tall' : ''}" data-yt="${esc(id)}" data-tall="${tall ? 1 : ''}"><span class="fr"><img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="play"><i></i>Lire</span></span>${t}</button>`;
+  }
+  if (m.type === 'image') {
+    const d = DIMS[m.src];
+    return `<button class="media pic" data-img="${esc(m.src)}"><span class="fr"><img src="${esc(m.src)}" alt="${esc(m.titre || '')}" loading="lazy"${d ? ` width="${d[0]}" height="${d[1]}"` : ''}></span>${t}</button>`;
+  }
+  if (m.type === 'video') return `<div class="media vid"><span class="fr"><video src="${esc(m.src)}" controls preload="metadata"></video></span>${t}</div>`;
+  // PDF : la première page en aperçu, posée sur une petite pile de feuilles
+  const n = docName(m.src), d = DOCS[n];
+  const prev = d ? `<img src="media/docs/apercus/${esc(n)}.webp" alt="" loading="lazy" width="${d.w}" height="${d.h}">` : `<span class="ph">PDF</span>`;
+  const badge = `PDF${d && d.pages > 1 ? ` · ${d.pages} p.` : ''}`;
+  return `<a class="media doc" href="${esc(encodeURI(m.src))}" target="_blank" rel="noopener"><span class="fr"><span class="stack">${prev}</span><span class="badge mono">${badge}</span><span class="open mono">Ouvrir ↗</span></span>${t}</a>`;
 }
 const nextOf = p => projets[(projets.indexOf(p) + 1) % projets.length];
 function openProject(p, instant) {
@@ -331,9 +347,9 @@ function openProject(p, instant) {
     $('#sTc').textContent = `[ ${p.categorie} · ${p.annee} ]`;
     $('#sBody').innerHTML = `
       <div class="sheet-head"><div><p class="mono" style="margin:0;color:var(--soft)">Cassette ${p2(projets.indexOf(p) + 1)} / ${p2(projets.length)}</p><h2 id="sT">${esc(p.titre)}</h2></div><p class="lead">${esc(p.resume)}</p></div>
-      <img class="cover" src="${esc(p.couverture)}" alt="">
+      <button class="cover" data-img="${esc(p.couverture)}"><img src="${esc(p.couverture)}" alt=""${DIMS[p.couverture] ? ` width="${DIMS[p.couverture][0]}" height="${DIMS[p.couverture][1]}"` : ''}></button>
       <dl class="meta mono"><div><dt>[ Rôle ]</dt><dd>${esc(p.role)}</dd></div><div><dt>[ Client ]</dt><dd>${esc(p.client)}</dd></div><div><dt>[ Année ]</dt><dd>${esc(p.annee)}</dd></div><div><dt>[ Outils ]</dt><dd>${(p.outils || []).map(esc).join(', ')}</dd></div></dl>
-      ${Object.entries(groups).map(([g, ms]) => `<section class="group"><h3 class="mono">[ ${esc(g)} ]</h3><div class="grid">${ms.map(mediaHTML).join('')}</div></section>`).join('')}
+      ${Object.entries(groups).map(([g, ms]) => `<section class="group"><h3 class="mono">[ ${esc(g)} ]</h3><div class="grid" style="--cols:${Math.min(3, ms.length)}">${ms.map(mediaHTML).join('')}</div></section>`).join('')}
       <button class="nextp" id="nextP"><small class="mono">[ Cassette suivante ]</small><span>${esc(nextOf(p).titre)}</span></button>`;
     document.title = `${p.titre} — Dylan Boulaire`;
     $('#sheet').classList.add('open'); $('#sheet').scrollTop = 0;
@@ -360,11 +376,27 @@ addEventListener('hashchange', () => openFromHash(false));
 $('#close').onclick = () => { history.pushState('', document.title, location.pathname + location.search); closeProject(); };
 $('#sBody').addEventListener('click', e => {
   const y = e.target.closest('[data-yt]');
-  if (y) { y.outerHTML = `<div class="media"><iframe src="https://www.youtube-nocookie.com/embed/${esc(y.dataset.yt)}?autoplay=1&rel=0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen title="Vidéo"></iframe><a class="t mono" href="https://youtu.be/${esc(y.dataset.yt)}" target="_blank" rel="noopener">[ Ouvrir sur YouTube ↗ ]</a></div>`; return; }
+  if (y) { y.outerHTML = `<div class="media vid playing${y.dataset.tall ? ' tall' : ''}"><iframe src="https://www.youtube-nocookie.com/embed/${esc(y.dataset.yt)}?autoplay=1&rel=0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen title="Vidéo"></iframe><a class="t mono" href="https://youtu.be/${esc(y.dataset.yt)}" target="_blank" rel="noopener">[ Ouvrir sur YouTube ↗ ]</a></div>`; return; }
   const im = e.target.closest('[data-img]');
-  if (im) { $('#lbImg').src = im.dataset.img; $('#lb').classList.add('open'); }
+  if (im) openLb(im.dataset.img);
 });
-$('#lb').onclick = e => { if (e.target.id !== 'lbImg') $('#lb').classList.remove('open'); };
+/* Visionneuse d'images : on passe d'une image à l'autre du projet (flèches, clavier, glisser) */
+let lbList = [], lbI = 0;
+function openLb(src) {
+  lbList = [...new Set([...$('#sBody').querySelectorAll('[data-img]')].map(b => b.dataset.img))];
+  lbI = Math.max(0, lbList.indexOf(src)); showLb(); $('#lb').classList.add('open');
+}
+function showLb() {
+  const img = $('#lbImg'); img.classList.remove('in'); img.src = lbList[lbI]; img.decode?.().catch(() => {}).finally(() => img.classList.add('in'));
+  $('#lbN').textContent = `${p2(lbI + 1)} / ${p2(lbList.length)}`;
+  $('#lb').classList.toggle('solo', lbList.length < 2);
+}
+const lbGo = d => { if (lbList.length < 2) return; lbI = (lbI + d + lbList.length) % lbList.length; showLb(); };
+$('#lbPrev').onclick = e => { e.stopPropagation(); lbGo(-1); };
+$('#lbNext').onclick = e => { e.stopPropagation(); lbGo(1); };
+$('#lb').onclick = e => { if (!e.target.closest('#lbImg,#lbPrev,#lbNext')) $('#lb').classList.remove('open'); };
+{ let sx = null; $('#lb').addEventListener('pointerdown', e => { sx = e.clientX; }); $('#lb').addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 50) lbGo(e.clientX < sx ? 1 : -1); sx = null; }); }
+addEventListener('keydown', e => { if (!$('#lb').classList.contains('open')) return; if (e.key === 'ArrowRight') lbGo(1); if (e.key === 'ArrowLeft') lbGo(-1); });
 
 /* Bande démo en plein écran */
 $('#playReel').onclick = () => { const v = $('#reelFull'); $('#reelModal').classList.add('open'); v.currentTime = 0; v.play().catch(() => {}); };
@@ -394,6 +426,8 @@ document.fonts && document.fonts.ready.then(() => measureAll());
 if (fine) root.classList.add('fx');
 const cLabel = $('#cLabel');
 let lx = mx, ly = my;
+const dot = document.createElement('i'); dot.className = 'cur-dot'; dot.setAttribute('aria-hidden', 'true'); document.body.appendChild(dot);
+if (fine) { addEventListener('pointermove', () => dot.classList.add('on'), { once: true }); document.addEventListener('pointerleave', () => dot.classList.remove('on')); document.addEventListener('pointerenter', () => dot.classList.add('on')); }
 
 let lastOver = null;
 function updateCursor(el) {
@@ -406,6 +440,7 @@ function updateCursor(el) {
   else if (el.closest('.media')) label = '[ Voir ]';
   cLabel.textContent = label;
   cLabel.classList.toggle('on', !!label);
+  dot.classList.toggle('hot', !!label || !!el.closest('a,button,label,[role=button]'));
 }
 document.addEventListener('pointerover', e => { lastOver = e.target; updateCursor(lastOver); });
 
@@ -493,6 +528,26 @@ function measureLens(Ln) {
   Ln.top = r.top + scrollY; Ln.left = r.left; Ln.w = r.width; Ln.h = r.height;
   Ln.letters.forEach(o => { const q = o.s.getBoundingClientRect(); o.cx = q.left - r.left + q.width / 2; o.cy = q.top - r.top + q.height / 2; });
 }
+/* Apparitions : les textes montent mot à mot, les blocs glissent doucement en entrant à l'écran */
+function setupReveals() {
+  if (reduce) return;
+  const words = el => { const ws = el.querySelectorAll('.lw'); if (ws.length) ws.forEach((w, i) => w.style.setProperty('--i', i)); };
+  const targets = [...$$('#accroche, #t-contact, .section-label, .profile-grid .col, .dispo, #bio, .gal-head, .contact .mail, .portrait-stage')];
+  targets.forEach((el, i) => { el.classList.add('rv'); words(el); if (el.matches('.profile-grid .col')) el.style.setProperty('--d', `${[...el.parentNode.children].indexOf(el) * 120}ms`); });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); setTimeout(() => { const L = lenses.find(l => l.el === e.target); if (L) measureLens(L); }, 1700); } }), { rootMargin: '0px 0px -12% 0px' });
+  targets.forEach(el => io.observe(el));
+  // la cassette du portrait : à son arrivée, la bande se lance (PLAY, défilement, image qui se stabilise)
+  const ph = $('#portrait .photo');
+  if (ph) {
+    ph.insertAdjacentHTML('beforeend', '<span class="osd mono" aria-hidden="true"><b>▶ PLAY</b><i>SP 0:00:00</i></span><span class="track" aria-hidden="true"></span>');
+    const osdT = ph.querySelector('.osd i'); let t0 = 0, playing = false;
+    const tick = now => { if (!playing) return; const s = Math.floor((now - t0) / 1000); osdT.textContent = `SP 0:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; requestAnimationFrame(tick); };
+    new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting && !playing) { playing = true; ph.classList.remove('vplay'); void ph.offsetWidth; ph.classList.add('vplay'); t0 = performance.now(); requestAnimationFrame(tick); }
+      else if (!e.isIntersecting) playing = false;
+    }), { threshold: 0.35 }).observe(ph);
+  }
+}
 function setupLenses() {
   if (!fine || reduce) return;
   $$('.fx-lens').forEach(splitLetters);
@@ -505,7 +560,7 @@ function lensFrame(vx, vy) {
     let top = Ln.top - scrollY, left = Ln.left;
     if (Ln.live) {
       // les titres des chaînes glissent avec le défilement : on lit leur position, seulement quand ils sont visibles
-      if (+getComputedStyle(Ln.live).opacity < 0.2 && !Ln.active) continue;
+      if (+(Ln.live.style.getPropertyValue('--o') || 0) < 0.2 && !Ln.active) continue;   // lu sans recalcul de style
       const r = Ln.el.getBoundingClientRect(); top = r.top; left = r.left;
     }
     const near = mx > left - LR && mx < left + Ln.w + LR && my > top - LR && my < top + Ln.h + LR;
@@ -535,6 +590,7 @@ function frame() {
   const nx = lx / innerWidth - 0.5, ny = ly / innerHeight - 0.5;
   if (fine) {
     if (vx || vy || cLabel.classList.contains('on')) cLabel.style.transform = `translate(${mx + 14}px,${my + 12}px)`;
+    if (vx || vy) dot.style.transform = `translate(${mx}px,${my}px)`;
     lensFrame(vx, vy);
     if (++cursorTick % 12 === 0 && lastOver) updateCursor(document.elementFromPoint(mx, my) || lastOver);
   }

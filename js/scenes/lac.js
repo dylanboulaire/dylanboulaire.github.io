@@ -376,12 +376,62 @@ export function buildLac(night, small) {
   }));
   flies.frustumCulled = false; flies.renderOrder = 9; g.add(flies);
 
+  /* ---------- Un renard traverse parfois l'herbe au premier plan ---------- */
+  const foxM = new THREE.MeshLambertMaterial({ color: '#e0773d', flatShading: true }), foxW = new THREE.MeshLambertMaterial({ color: '#f6ece2', flatShading: true }), foxD = new THREE.MeshLambertMaterial({ color: '#3a2a35', flatShading: true });
+  [foxM, foxW, foxD].forEach(m => { lakeMats.push(m); lakeCols.push(m.color.clone()); });
+  const fox = new THREE.Group(); fox.visible = false; g.add(fox);
+  const fBody = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), foxM); fBody.scale.set(34, 15, 14); fBody.position.y = 34; fox.add(fBody);
+  const fBelly = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), foxW); fBelly.scale.set(24, 9, 11); fBelly.position.set(4, 28, 0); fox.add(fBelly);
+  const fHead = new THREE.Group(); fHead.position.set(32, 48, 0); fox.add(fHead);
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(11, 10, 8), foxM); hd.scale.set(1.05, 0.9, 0.95); fHead.add(hd);
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(6, 18, 8), foxW); snout.rotation.z = -Math.PI / 2; snout.position.set(14, -3, 0); fHead.add(snout);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(2.4, 6, 5), foxD); nose.position.set(23, -3, 0); fHead.add(nose);
+  [-1, 1].forEach(sd => { const e = new THREE.Mesh(new THREE.ConeGeometry(4.5, 12, 6), foxM); e.position.set(-2, 12, sd * 6); e.rotation.x = sd * -0.2; fHead.add(e); const tip = new THREE.Mesh(new THREE.ConeGeometry(2, 4, 5), foxD); tip.position.set(-2, 18, sd * 6.6); fHead.add(tip); });
+  const fTail = new THREE.Group(); fTail.position.set(-32, 38, 0); fox.add(fTail);
+  const tl = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), foxM); tl.scale.set(22, 8, 8); tl.position.x = -18; fTail.add(tl);
+  const tt = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), foxW); tt.scale.set(8, 6, 6); tt.position.x = -38; fTail.add(tt);
+  fTail.rotation.z = 0.35;
+  const legs = [[18, 7], [18, -7], [-18, 7], [-18, -7]].map(([x, z]) => { const lg = new THREE.Group(); lg.position.set(x, 30, z); const m = new THREE.Mesh(new THREE.BoxGeometry(5, 30, 5), foxD); m.position.y = -15; lg.add(m); fox.add(lg); return lg; });
+  const foxS = { next: 4, dir: 1, z: SHORE + 640 };
+
+  /* ---------- Un voilier passe au loin ---------- */
+  const boatG = new THREE.Group(); g.add(boatG);
+  const sailM = new THREE.MeshLambertMaterial({ color: '#fbf6ff', side: THREE.DoubleSide }), boatHull = new THREE.MeshLambertMaterial({ color: '#4b4f7a' });
+  [sailM, boatHull].forEach(m => { lakeMats.push(m); lakeCols.push(m.color.clone()); });
+  const bh = new THREE.Mesh(new THREE.BoxGeometry(150, 22, 40), boatHull); bh.position.y = 8; boatG.add(bh);
+  const sailShape = new THREE.Shape().moveTo(0, 0).lineTo(0, 190).lineTo(95, 10).lineTo(0, 0);
+  const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape), sailM); sail.position.set(-20, 24, 0); boatG.add(sail);
+  const jib = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape().moveTo(0, 0).lineTo(0, 150).lineTo(-60, 10).lineTo(0, 0)), sailM); jib.position.set(-26, 24, 0); boatG.add(jib);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 200, 5), boatHull); mast.position.set(-20, 120, 0); boatG.add(mast);
+  boatG.scale.setScalar(0.8);
+
   let pxH = 500;
+  let lastNv = -1; const grayC = new THREE.Color();
   function update(t, nv, pixelsH) {
     time.value = t;
     if (pixelsH !== pxH) { pxH = pixelsH; leaves.material.uniforms.uPxH.value = petals.material.uniforms.uPxH.value = pxH; }
     birdMat.color.set(nv > 0.5 ? '#d8d8d8' : '#2b3566');
-    lakeMats.forEach((m, i) => { const gr = lakeCols[i].r * .3 + lakeCols[i].g * .59 + lakeCols[i].b * .11; m.color.copy(lakeCols[i]).lerp(new THREE.Color(gr * .25, gr * .25, gr * .25), nv); });
+    if (nv !== lastNv) { lastNv = nv; lakeMats.forEach((m, i) => { const gr = (lakeCols[i].r * .3 + lakeCols[i].g * .59 + lakeCols[i].b * .11) * .25; m.color.copy(lakeCols[i]).lerp(grayC.setRGB(gr, gr, gr), nv); }); }
+    // le voilier traverse le fond du lac, très lentement
+    const bx = ((t * 38 + 1800) % 7200) - 3600;
+    boatG.position.set(bx, WATER, -1500); boatG.rotation.z = Math.sin(t * 0.9) * 0.03; boatG.rotation.x = Math.sin(t * 0.7) * 0.02;
+    // le renard : il traverse, s'arrête au milieu pour regarder vers nous, puis repart
+    if (t > foxS.next) {
+      const u = t - foxS.next, walk = 34, half = walk / 2;
+      const stop = u > half && u < half + 2.6, tw = u < half ? u : stop ? half : u - 2.6;
+      if (tw > walk) { fox.visible = false; foxS.next = t + 20 + Math.random() * 25; foxS.dir *= -1; }
+      else {
+        fox.visible = true;
+        const x = -1250 * foxS.dir + foxS.dir * 2500 * (tw / walk);
+        fox.position.set(x, WATER + 3, foxS.z);
+        fox.rotation.y = foxS.dir > 0 ? 0 : Math.PI;
+        const ph = stop ? 0 : t * 9;
+        legs.forEach((l, i) => { l.rotation.z = Math.sin(ph + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.5; });
+        fBody.position.y = 34 + (stop ? 0 : Math.abs(Math.sin(ph)) * 2);
+        fHead.rotation.y = stop ? Math.sin(Math.min(1, (u - half) / 0.5) * Math.PI / 2) * 1.1 * -foxS.dir : 0;
+        fTail.rotation.y = Math.sin(t * 3) * 0.25;
+      }
+    } else fox.visible = false;
     clouds.forEach(c => { c.position.x = c.userData.x0 + Math.sin(t * .02 + c.userData.x0) * 120; });
     heads.material.color.set(nv > 0.5 ? '#555555' : '#6b4f45');
     bark.color.set(nv > 0.5 ? '#1b1b1b' : '#4a3f63');

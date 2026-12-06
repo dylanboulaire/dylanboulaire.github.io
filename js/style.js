@@ -42,7 +42,10 @@ export function createStyle(renderer, small) {
         return max(de, le);
       }
       void main(){
-        vec2 uv = vUv;
+        /* l'écran est légèrement bombé, comme un vieux téléviseur : l'image se courbe doucement vers les bords */
+        vec2 cc = vUv - .5;
+        vec2 uv = .5 + cc * (1. - .04 + .08 * dot(cc, cc));
+        if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) { gl_FragDepth = 1.; gl_FragColor = vec4(0.); return; }
         vec4 c = px(uv);
         gl_FragDepth = texture2D(tDepth, uv).x;      // la profondeur des décors : le logo peut passer derrière un mur
         vec3 ink = mix(vec3(.17, .16, .33), vec3(.88), uNight);
@@ -103,7 +106,8 @@ export function createStyle(renderer, small) {
            rouge-vert-bleu se devine. Pas de trame de points : couleurs simplement réduites. */
         vec2 lr = uRes / uPx;                       // résolution basse (celle de la texture)
         vec2 p = uv * lr;
-        vec2 cell = floor(p), f = p - cell;
+        vec2 cell = floor(p);
+        vec2 f = fract(vUv * lr);                  // le faisceau reste droit à l'écran (pas de moiré avec la courbure)
         vec4 acc = vec4(0.); float aRow = 0.;
         for (int j = -1; j <= 1; j++) {
           vec4 row = vec4(0.); float wsum = 0.;

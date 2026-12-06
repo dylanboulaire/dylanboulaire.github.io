@@ -1,0 +1,47 @@
+{
+ "cv-dylan-boulaire": {
+  "w": 637,
+  "h": 900,
+  "pages": 1
+ },
+ "kernae-carrousel-linkedin": {
+  "w": 636,
+  "h": 900,
+  "pages": 30
+ },
+ "kernae-newsletter": {
+  "w": 900,
+  "h": 636,
+  "pages": 7
+ },
+ "kernae-rapport-activite": {
+  "w": 636,
+  "h": 900,
+  "pages": 41
+ },
+ "scobat-charte-graphique": {
+  "w": 900,
+  "h": 507,
+  "pages": 11
+ },
+ "scobat-fiches-metier": {
+  "w": 637,
+  "h": 900,
+  "pages": 5
+ },
+ "scobat-livret-accueil": {
+  "w": 900,
+  "h": 637,
+  "pages": 19
+ },
+ "scobat-memoire-technique": {
+  "w": 900,
+  "h": 637,
+  "pages": 75
+ },
+ "scobat-photos": {
+  "w": 636,
+  "h": 900,
+  "pages": 33
+ }
+}

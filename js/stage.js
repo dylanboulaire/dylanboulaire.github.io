@@ -354,22 +354,36 @@ async function start() {
       k(end + 1, 'gal', at(GAL, 0, 320, 1450), at(GAL, 0, 220, 0), { lg: at(GAL, 0, -40, 0), ls: 1 })
     ];
   }
-  const cam = { portal: 0, bill: 0, pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
+  const cam = { snap: false, portal: 0, bill: 0, pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
   let lastZone = 'lac';
+  /* Courbe de Catmull-Rom entre les images clés : la caméra et le logo glissent sans s'arrêter à chaque clé.
+     Les coupes franches et la plongée dans l'écran (où le logo doit rester collé au cadre) restent en ligne droite. */
+  const cr = (out, p0, p1, p2, p3, t) => {
+    const t2 = t * t, t3 = t2 * t;
+    for (const ax of ['x', 'y', 'z']) out[ax] = 0.5 * (2 * p1[ax] + (-p0[ax] + p2[ax]) * t + (2 * p0[ax] - 5 * p1[ax] + 4 * p2[ax] - p3[ax]) * t2 + (-p0[ax] + 3 * p1[ax] - 3 * p2[ax] + p3[ax]) * t3);
+    return out;
+  };
   function story(y) {
     if (!K) return;
     let i = 0;
     while (i < K.length - 2 && y > K[i + 1].y) i++;
     const a = K[i], b = K[i + 1];
-    const t = b.cut ? (y >= b.y ? 1 : 0) : ease(clamp((y - a.y) / Math.max(1, b.y - a.y), 0, 1));
+    const raw = clamp((y - a.y) / Math.max(1, b.y - a.y), 0, 1);
+    const straight = b.cut || (a.bill > 0 && b.bill > 0);
+    const t = b.cut ? (y >= b.y ? 1 : 0) : straight ? ease(raw) : raw * raw * (3 - 2 * raw) * 0.35 + raw * 0.65;
     const mix = f => a[f] + (b[f] - a[f]) * t;
     cam.op = mix('op'); cam.draw = mix('draw'); cam.scat = mix('scat'); cam.gal = mix('gal');
     cam.ls = mix('ls'); cam.la = mix('la'); cam.par = mix('par'); cam.refl = mix('refl');
-    cam.tgt.lerpVectors(a.tgt, b.tgt, t);
-    cam.lg.lerpVectors(a.lg, b.lg, t);
+    if (straight) {
+      cam.tgt.lerpVectors(a.tgt, b.tgt, t); cam.lg.lerpVectors(a.lg, b.lg, t); cam.pos.lerpVectors(a.pos, b.pos, t);
+    } else {
+      // voisins : pas à travers une coupe
+      const p = K[i - 1] && !a.cut ? K[i - 1] : a, n = K[i + 2] && !K[i + 2].cut ? K[i + 2] : b;
+      cr(cam.pos, p.pos, a.pos, b.pos, n.pos, t); cr(cam.tgt, p.tgt, a.tgt, b.tgt, n.tgt, t); cr(cam.lg, p.lg, a.lg, b.lg, n.lg, t);
+    }
     cam.portal = Math.max(a.portal, b.portal);
     cam.bill = mix('bill');
-    cam.pos.lerpVectors(a.pos, b.pos, t);
+    cam.snap = b.cut || straight;
     cam.zones.clear(); cam.zones.add(a.z); cam.zones.add(b.z);
     cam.zone = t < 0.5 ? a.z : b.z;
     lastZone = cam.zone;
@@ -453,12 +467,15 @@ async function start() {
   const clock = new THREE.Clock();
   let lastOp = -1, slow = 0, frames = 0;
   const mouseL = new THREE.Vector2(1e5, 1e5);
-  const toCam = V(), wp = V(), outV = V(), tmpT = V(), eul = new THREE.Euler();
+  const toCam = V(), wp = V(), outV = V(), tmpT = V(), eul = new THREE.Euler(), logoPos = V();
+  let logoS = 1, logoReady = false;
   resize();
+  const sheetEl = document.getElementById('sheet'), lbEl = document.getElementById('lb'), reelEl = document.getElementById('reelModal');
   function frame() {
     requestAnimationFrame(frame);
     const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
     restoreLights();
+    if (sheetEl?.classList.contains('open') || lbEl?.classList.contains('open') || reelEl?.classList.contains('open')) { clock.getDelta(); return; }   // une fiche couvre l'écran : le décor se repose
     story(scrollY);   // le défilement est déjà adouci par Lenis : pas de second lissage
     if (Math.abs(cam.op - lastOp) > 0.002) { lastOp = cam.op; canvas.style.opacity = cam.op.toFixed(3); }
 
@@ -480,9 +497,12 @@ async function start() {
 
     /* le logo : il se tourne en partie vers la caméra et suit la souris, pour qu'on voie son épaisseur */
     logoPivot.visible = cam.la > 0.01;
-    logoPivot.position.copy(cam.lg);
-    logoPivot.position.y += reduce ? 0 : Math.sin(time * 0.9) * 8 * cam.ls;
-    logoPivot.scale.setScalar(cam.ls);
+    // le logo suit sa trajectoire avec un léger amorti : ses mouvements restent souples même quand on défile vite
+    const dmp = 1 - Math.exp(-dt * 9), kL = cam.snap || !logoReady ? 1 : dmp + (1 - dmp) * cam.bill;
+    logoPos.lerp(cam.lg, kL); logoS += (cam.ls - logoS) * kL; logoReady = true;
+    logoPivot.position.copy(logoPos);
+    logoPivot.position.y += reduce || cam.bill > 0.5 ? 0 : Math.sin(time * 0.9) * 8 * logoS;
+    logoPivot.scale.setScalar(logoS);
     const pk = K?.find(q => q.cut);
     if (pk) { portalCam.position.copy(pk.pos); portalCam.lookAt(pk.tgt); }
     toCam.copy(camera.position).sub(logoPivot.position);
@@ -495,7 +515,7 @@ async function start() {
       tmpQ.copy(camera.quaternion).multiply(qa.setFromEuler(eul.set(-my * 0.3, mx * 0.55 + idle, 0)));
       logoPivot.quaternion.slerp(tmpQ, cam.bill);
     }
-    pU.uScale.value = cam.ls / 1.45;
+    pU.uScale.value = logoS / 1.45;
     pU.uAlpha.value = cam.la;
 
     /* traînée de la souris dans le repère du logo */

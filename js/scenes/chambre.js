@@ -221,7 +221,7 @@ export function buildChambre(night, logoImg) {
   const lampM = M('#e2bd62', '#bdbdbd');
   cyl(1.5, 1.5, 200, M('#3b3f5c', '#555555'), 60, CEIL - 100, 80);
   const pend = cyl(30, 80, 70, lampM, 60, CEIL - 230, 80, g, 32); pend.material = lampM;
-  sph(16, M('#fff3c4', '#ffffff', { basic: true }), 60, CEIL - 262, 80);
+  const bulbM = M('#fff3c4', '#ffffff', { basic: true }); sph(16, bulbM, 60, CEIL - 262, 80);
 
   /* ---------- Bureau, écran de montage, clavier, tour ---------- */
   const desk = M('#fbf7fd', '#2b2b2b'), wood = M('#e7c9a6', '#3a3a3a', { map: woodTex }), dark = M('#262b45', '#3a3a3a');
@@ -411,8 +411,45 @@ export function buildChambre(night, logoImg) {
   meshes.forEach(o => { if (o.material.isMeshLambertMaterial) { o.castShadow = true; o.receiveShadow = true; } });
 
   let lastN = -1;
+  /* l'écran du PC vit : vumètres, timecode et barre d'export, redessinés quelques fois par seconde */
+  let liveT = -1, exportP = Math.random();
+  function drawLive(t, nv) {
+    const ink = nv > 0.5 ? '#bdbdbd' : '#c9bdf1', bg = nv > 0.5 ? '#0a0a0a' : '#14172a';
+    sg.fillStyle = bg; sg.fillRect(0, 12, 94, 160); sg.fillRect(418, 12, 94, 160);
+    // à gauche : timecode et export
+    const f = Math.floor(t * 25);
+    sg.fillStyle = ink; sg.font = '11px monospace';
+    sg.fillText(`${String(Math.floor(f / 1500) % 60).padStart(2, '0')}:${String(Math.floor(f / 25) % 60).padStart(2, '0')}:${String(f % 25).padStart(2, '0')}`, 10, 34);
+    sg.fillText('EXPORT', 10, 120);
+    exportP = (exportP + 0.006) % 1;
+    sg.strokeStyle = ink; sg.strokeRect(10, 128, 74, 8);
+    sg.fillStyle = nv > 0.5 ? '#ededed' : '#86c48f'; sg.fillRect(11, 129, 72 * exportP, 6);
+    sg.fillStyle = ink; sg.fillText(`${Math.floor(exportP * 100)} %`, 10, 154);
+    // à droite : deux vumètres
+    [0, 1].forEach(ch => {
+      const lvl = Math.max(0.08, 0.55 + 0.35 * Math.sin(t * 7.3 + ch * 1.7) * Math.sin(t * 3.1 + ch) + 0.1 * Math.sin(t * 21 + ch * 4));
+      for (let k = 0; k < 14; k++) {
+        const on = k / 14 < lvl;
+        sg.fillStyle = !on ? (nv > 0.5 ? '#1e1e1e' : '#262b45') : nv > 0.5 ? '#d8d8d8' : k > 11 ? '#e0505f' : k > 8 ? '#e2bd62' : '#86c48f';
+        sg.fillRect(440 + ch * 30, 160 - k * 10, 20, 7);
+      }
+    });
+    screenTex.needsUpdate = true;
+  }
+  const hop = { next: 6 + Math.random() * 6 }, flick = { next: 12 + Math.random() * 10 };
+  const catY = cat.position.y, bulbE = mats.find(o => o.m === bulbM);
   function update(t, nv) {
     beamU.uTime.value = t;
+    if (t - liveT > 0.16 || t < liveT) { liveT = t; drawLive(t, nv); }
+    // le chat fait un petit bond sur place de temps en temps
+    let hy = 0, sq = 1;
+    if (t > hop.next) { const u = (t - hop.next) / 0.75; if (u >= 1) hop.next = t + 9 + Math.random() * 9; else { hy = Math.sin(u * Math.PI) * 46; sq = u < 0.15 ? 1 - u * 1.2 : u > 0.85 ? 1 - (1 - u) * 1.2 : 1.05; } }
+    cat.position.y = catY + hy; cat.scale.set(2 - sq, sq, 2 - sq);
+    // la suspension grésille parfois, comme une vieille ampoule
+    let fl = 1;
+    if (t > flick.next) { const u = t - flick.next; if (u > 0.9) flick.next = t + 14 + Math.random() * 16; else fl = Math.sin(t * 90) * Math.sin(t * 37) > 0.1 ? 0.15 : 1; }
+    pendLight.intensity = (0.6 - nv * 0.3) * fl;
+    if (fl < 1 || bulbE.f !== 1 || bulbE.nv !== nv) { bulbM.color.copy(bulbE.a).lerp(bulbE.n, nv).multiplyScalar(0.35 + 0.65 * fl); bulbE.f = fl; bulbE.nv = nv; }
     if (Math.abs(nv - lastN) > 0.002) {
       lastN = nv;
       mats.forEach(({ m, a, n }) => m.color.copy(a).lerp(n, nv));
@@ -420,7 +457,7 @@ export function buildChambre(night, logoImg) {
       hemi.groundColor.set(nv > 0.5 ? '#222222' : '#b9a8e8');
       hemi.intensity = 1.25 - nv * 0.45;
       sun.color.set(nv > 0.5 ? '#c9d4ff' : '#ffe3c8'); sun.intensity = 2.4 - nv * 1.2;
-      lampLight.intensity = 1.6 + nv * 0.8; pendLight.intensity = 0.6 - nv * 0.3;
+      lampLight.intensity = 1.6 + nv * 0.8;
       if (Math.abs(nv - 0.5) > 0.49) { drawPoster(nv > 0.5 ? 1 : 0); posterTex.needsUpdate = true; drawScreen(nv > 0.5 ? 1 : 0); screenTex.needsUpdate = true; }
     }
     tail.forEach((s, i) => { if (i) s.rotation.z = Math.sin(t * 2 - i * 0.5) * 0.18; s.rotation.x = i ? 0.12 : -1.2; });
