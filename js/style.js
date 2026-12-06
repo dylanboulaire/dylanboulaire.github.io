@@ -1,10 +1,11 @@
 /* Le style graphique des décors, appliqué en un seul passage sur l'image rendue.
    Les décors (calque 0) sont dessinés dans une texture, stylisés, puis le logo et les images de la galerie (calque 1)
    sont dessinés nets par-dessus.
-   Styles : 0 brut · 1 anime (aplats et contours encrés) · 2 aquarelle (pinceau, pigment, papier) · 3 pixel (gros pixels sur écran cathodique). */
+   Styles : 0 brut · 1 anime (aplats et contours encrés) · 2 aquarelle (pinceau, pigment, papier) · 3 pixel (gros pixels sur écran cathodique)
+   · 4 rêve (lumière douce : brume de profondeur, halo, teintes violettes, grain fin). */
 import * as THREE from 'three';
 
-export const STYLES = ['brut', 'anime', 'aquarelle', 'pixel'];
+export const STYLES = ['brut', 'anime', 'aquarelle', 'pixel', 'reve'];
 
 export function createStyle(renderer, small) {
   const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -42,6 +43,44 @@ export function createStyle(renderer, small) {
         return max(de, le);
       }
       void main(){
+        if (uStyle > 3.5) {
+          /* RÊVE : une image douce et lumineuse. La profondeur se noie dans une brume lavande (perspective aérienne),
+             les zones claires rayonnent un halo rose, la végétation glisse vers le violet, un grain très fin unit le tout. */
+          vec4 c0 = px(vUv);
+          gl_FragDepth = texture2D(tDepth, vUv).x;
+          if (c0.a < .002) { gl_FragColor = vec4(0.); return; }
+          vec3 col = un(c0);
+          float dl = lin(gl_FragDepth);
+          // halo : les tons clairs autour du point bavent doucement
+          vec3 glow = vec3(0.); float gw = 0.;
+          for (int i = 0; i < 12; i++) {
+            float an = float(i) * 2.399, r = (3. + float(i) * 1.6) * uPx;
+            vec4 sm = px(vUv + vec2(cos(an), sin(an)) * r / uRes);
+            vec3 sc = un(sm); float br = max(max(sc.r, sc.g), sc.b);
+            glow += sc * smoothstep(.8, 1., br) * sm.a; gw += 1.;
+          }
+          glow /= gw;
+          // la végétation verte prend des reflets violets
+          float gdom = clamp((col.g - max(col.r, col.b)) * 9., 0., 1.);
+          vec3 vio = vec3(col.g * .62 + col.r * .3, col.g * .38 + col.b * .2, col.g * .95 + col.b * .2);
+          col = mix(col, vio, gdom * .9);
+          // étalonnage : ombres violettes, hautes lumières rosées, un peu plus de saturation
+          float L = dot(col, vec3(.299, .587, .114));
+          col = mix(vec3(L), col, 1.12);
+          col += vec3(.035, .0, .075) * (1. - L);
+          col = mix(col, col * vec3(1.04, .95, 1.06), .6);
+          // brume : plus c'est loin, plus ça se fond dans le ciel
+          vec3 fogC = mix(vec3(.76, .69, .96), vec3(.09, .05, .18), uNight);
+          float fog = smoothstep(1400., 11000., dl) * .42;
+          col = mix(col, fogC, fog);
+          col += glow * mix(vec3(1., .78, .98), vec3(.75, .55, 1.), uNight) * .32;
+          // les blancs purs se teintent légèrement : rien ne brûle
+          col = min(col, vec3(.97, .95, 1.));
+          col *= .985 + .03 * hash(floor(vUv * uRes / uPx));
+          float a = c0.a;
+          gl_FragColor = vec4(col * a, a);
+          return;
+        }
         /* l'écran est légèrement bombé, comme un vieux téléviseur : l'image se courbe doucement vers les bords */
         vec2 cc = vUv - .5;
         vec2 uv = .5 + cc * (1. - .04 + .08 * dot(cc, cc));
@@ -148,7 +187,7 @@ export function createStyle(renderer, small) {
     rt?.dispose(); rt?.depthTexture?.dispose();
     rw = w; rh = h;
     rt = new THREE.WebGLRenderTarget(w, h, {
-      minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+      minFilter: pixel ? THREE.NearestFilter : THREE.LinearFilter, magFilter: pixel ? THREE.NearestFilter : THREE.LinearFilter,
       depthBuffer: true, samples: pixel || small ? 0 : 4
     });
     rt.depthTexture = new THREE.DepthTexture(w, h);

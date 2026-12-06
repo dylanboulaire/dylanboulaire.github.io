@@ -44,7 +44,8 @@ async function start() {
   /* style des décors : ?style=anime | aquarelle | pixel | brut dans l'adresse pour comparer */
   const look = createStyle(renderer, small);
   const qs = new URLSearchParams(location.search).get('style');
-  look.style = STYLES.includes(qs) ? STYLES.indexOf(qs) : 3;   // par défaut : pixel sur écran cathodique
+  look.style = STYLES.includes(qs) ? STYLES.indexOf(qs) : 4;   // par défaut : rêve (lumière douce, brume, halo)
+  root.dataset.look = STYLES[look.style];
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 8, 16000);
   const night = { value: root.dataset.mode === 'nuit' ? 1 : 0 };

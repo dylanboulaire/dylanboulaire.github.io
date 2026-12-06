@@ -103,7 +103,7 @@ export function buildCourt(night) {
   const decoMats = [];
   const L = (aube, nuit, o = {}) => { const m = new THREE.MeshLambertMaterial({ color: aube, transparent: true, ...o }); decoMats.push({ m, a: new THREE.Color(aube), n: new THREE.Color(nuit) }); return m; };
   const FX = COURT_W + 200, FZ = COURT_L + 260, FH = 300;
-  const postM = L('#4b4f7a', '#9a9a9a'), whiteM = L('#f6f2fb', '#cfcfcf'), treeA = L('#7fb38a', '#4a4a4a', { flatShading: true }), treeB = L('#a99bd9', '#5e5e5e', { flatShading: true }), trunkM = L('#6b5a74', '#3a3a3a');
+  const postM = L('#4b4f7a', '#9a9a9a'), whiteM = L('#f6f2fb', '#cfcfcf'), treeA = L('#9a86d8', '#4a4a4a', { flatShading: true }), treeB = L('#a99bd9', '#5e5e5e', { flatShading: true }), trunkM = L('#6b5a74', '#3a3a3a');
   const fenceMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: cU,
     vertexShader: 'varying vec2 vP; varying float vY; void main(){ vP = position.xy; vY = uv.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',

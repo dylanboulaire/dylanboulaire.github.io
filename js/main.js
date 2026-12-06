@@ -360,27 +360,105 @@ function mediaHTML(m) {
   return `<a class="media doc" href="${esc(encodeURI(m.src))}" target="_blank" rel="noopener"><span class="fr"><span class="stack">${prev}</span><span class="badge mono">${badge}</span><span class="open mono">Ouvrir ↗</span></span>${t}</a>`;
 }
 const nextOf = p => projets[(projets.indexOf(p) + 1) % projets.length];
+const prevOf = p => projets[(projets.indexOf(p) - 1 + projets.length) % projets.length];
+/* Fiche projet : une petite salle de projection.
+   La couverture en grand écran, le clap de tournage (client, rôle, année, outils), puis les chapitres (les groupes de médias)
+   avec un sommaire qui suit la lecture et un compteur de bande ; la cassette suivante ferme la séance. */
+let sheetIO = null, sheetRaf = 0;
+function mediaSpan(m, k, n) {
+  const tall = m.type === 'youtube' && /shorts\//.test(m.src);
+  if (/\.pdf$/i.test(m.src || '') || tall) return n === 1 ? 'w3' : 'w2';
+  if (k === 0) return 'w6';                       // le premier média du chapitre ouvre en grand
+  return n - 1 >= 3 ? 'w2' : 'w3';
+}
 function openProject(p, instant) {
   const groups = {};
   (p.medias || []).forEach(m => (groups[m.groupe || 'Médias'] ??= []).push(m));
+  const G = Object.entries(groups), idx = projets.indexOf(p), col = COLORS[p.categorie] || 'var(--ink)', nx = nextOf(p);
+  const nb = (p.medias || []).length;
+  const dims = src => DIMS[src] ? ` width="${DIMS[src][0]}" height="${DIMS[src][1]}"` : '';
   const fill = () => {
     $('#sTc').textContent = `[ ${p.categorie} · ${p.annee} ]`;
     $('#sBody').innerHTML = `
-      <div class="sheet-head"><div><p class="mono" style="margin:0;color:var(--soft)">Cassette ${p2(projets.indexOf(p) + 1)} / ${p2(projets.length)}</p><h2 id="sT">${esc(p.titre)}</h2></div><p class="lead">${esc(p.resume)}</p></div>
-      <button class="cover" data-img="${esc(p.couverture)}"><img src="${esc(p.couverture)}" alt=""${DIMS[p.couverture] ? ` width="${DIMS[p.couverture][0]}" height="${DIMS[p.couverture][1]}"` : ''}></button>
-      <dl class="meta mono"><div><dt>[ Rôle ]</dt><dd>${esc(p.role)}</dd></div><div><dt>[ Client ]</dt><dd>${esc(p.client)}</dd></div><div><dt>[ Année ]</dt><dd>${esc(p.annee)}</dd></div><div><dt>[ Outils ]</dt><dd>${(p.outils || []).map(esc).join(', ')}</dd></div></dl>
-      ${Object.entries(groups).map(([g, ms]) => `<section class="group"><h3 class="mono">[ ${esc(g)} ]</h3><div class="grid" style="--cols:${Math.min(3, ms.length)}">${ms.map((m, k) => mediaHTML(m).replace(/^<(\w+) /, `<$1 style="--k:${k}" `)).join('')}</div></section>`).join('')}
-      <button class="nextp" id="nextP"><small class="mono">[ Cassette suivante ]</small><span>${esc(nextOf(p).titre)}</span></button>`;
+      <header class="ph-hero" style="--c:${col}">
+        <button class="ph-img" data-img="${esc(p.couverture)}" aria-label="Agrandir la couverture"><img src="${esc(p.couverture)}" alt=""${dims(p.couverture)}></button>
+        <div class="ph-over">
+          <p class="ph-kick mono"><span class="ph-cat">${esc(p.categorie)}</span><span>Cassette ${p2(idx + 1)} / ${p2(projets.length)}</span><span>${esc(p.annee)}</span></p>
+          <h2 id="sT">${esc(p.titre)}</h2>
+        </div>
+        <button class="ph-down mono" type="button">[ Voir le projet ↓ ]</button>
+      </header>
+      <div class="wrap ph-body">
+        <section class="ph-intro rv">
+          <p class="lead">${esc(p.resume)}</p>
+          <div class="clap" style="--c:${col}">
+            <div class="clap-top" aria-hidden="true"></div>
+            <dl class="mono">
+              <div><dt>Production</dt><dd>${esc(p.client)}</dd></div>
+              <div><dt>Rôle</dt><dd>${esc(p.role)}</dd></div>
+              <div><dt>Année</dt><dd>${esc(p.annee)}</dd></div>
+              <div><dt>Prises</dt><dd>${nb} média${nb > 1 ? 's' : ''}</dd></div>
+              <div class="wide"><dt>Outils</dt><dd>${(p.outils || []).map(o => `<span>${esc(o)}</span>`).join('')}</dd></div>
+            </dl>
+          </div>
+        </section>
+        <div class="ph-layout${G.length < 2 ? ' solo' : ''}">
+          <nav class="ph-toc mono" aria-label="Chapitres du projet">
+            <p class="ph-tc" id="phTc">00:00:00:00</p>
+            <ol>${G.map(([g, ms], i) => `<li><a href="#pg-${i}" data-pg="${i}"><span>${p2(i + 1)}</span><b>${esc(g)}</b><em>${ms.length}</em></a></li>`).join('')}</ol>
+            <span class="ph-prog" aria-hidden="true"><i id="phProg"></i></span>
+          </nav>
+          <div class="ph-groups">
+            ${G.map(([g, ms], i) => `<section class="group" id="pg-${i}" data-pg="${i}"><h3 class="rv"><span class="mono">Chapitre ${p2(i + 1)} · ${ms.length} média${ms.length > 1 ? 's' : ''}</span>${esc(g)}</h3><div class="pg-grid">${ms.map((m, k) => mediaHTML(m).replace(/^<(\w+) class="media/, `<$1 style="--k:${k % 6}" class="rv ${mediaSpan(m, k, ms.length)} media`)).join('')}</div></section>`).join('')}
+          </div>
+        </div>
+      </div>
+      <button class="ph-next" id="nextP" style="--c:${COLORS[nx.categorie] || 'var(--ink)'}">
+        <span class="ph-next-img" style="background-image:url('${esc(nx.couverture)}')"></span>
+        <span class="ph-next-in"><small class="mono">[ Cassette suivante · ${esc(nx.categorie)} ]</small><span class="ph-next-t">${esc(nx.titre)}</span><span class="ph-next-go mono">Lire la cassette →</span></span>
+      </button>`;
     document.title = `${p.titre} — Dylan Boulaire`;
     if (metaDesc && p.resume) metaDesc.content = p.resume;
-    $('#sheet').classList.add('open'); $('#sheet').scrollTop = 0;
+    const sh = $('#sheet');
+    sh.classList.add('open'); sh.scrollTop = 0;
     document.body.style.overflow = 'hidden'; lenis?.stop();
     $('#close').focus({ preventScroll: true });
-    $('#nextP').onclick = () => { location.hash = nextOf(p).slug; };
-    $('#channel').textContent = `CH ${p2(projets.indexOf(p) + 10)} · ${p.titre}`;
+    $('#nextP').onclick = () => { location.hash = nx.slug; };
+    $('#nextP2').onclick = () => { location.hash = nx.slug; };
+    $('#prevP').onclick = () => { location.hash = prevOf(p).slug; };
+    $('#channel').textContent = `CH ${p2(idx + 10)} · ${p.titre}`;
+    const go = el => el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    $('.ph-down').onclick = () => go($('.ph-intro'));
+    $$('.ph-toc a').forEach(a => { a.onclick = e => { e.preventDefault(); go($('#pg-' + a.dataset.pg)); }; });
+    /* apparitions au fil de la lecture, et chapitre courant dans le sommaire */
+    sheetIO?.disconnect();
+    sheetIO = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) $$('.ph-toc a').forEach(a => a.classList.toggle('on', a.dataset.pg === e.target.dataset.pg));
+    }), { root: sh, rootMargin: '-40% 0px -55% 0px' });
+    $$('#sBody .group').forEach(g => sheetIO.observe(g));
+    sheetScroll();
   };
   if (instant) fill(); else { channelSwitch(); setTimeout(fill, reduce ? 0 : 140); }
 }
+/* au défilement de la fiche : la couverture glisse plus lentement (parallaxe), le compteur de bande avance */
+function sheetScroll() {
+  cancelAnimationFrame(sheetRaf);
+  sheetRaf = requestAnimationFrame(() => {
+    const sh = $('#sheet'), hero = $('.ph-hero');
+    if (!hero) return;
+    const y = sh.scrollTop, max = Math.max(1, sh.scrollHeight - sh.clientHeight), k = y / max;
+    if (!reduce) hero.style.setProperty('--py', Math.min(y, innerHeight).toFixed(1));
+    const f = Math.floor(k * 25 * 90);   // la fiche entière dure 1 min 30 de bande
+    $('#phTc').textContent = `00:${p2(Math.floor(f / 1500))}:${p2(Math.floor(f / 25) % 60)}:${p2(f % 25)}`;
+    $('#phProg').style.transform = `scaleY(${k.toFixed(4)})`;
+    sh.classList.toggle('scrolled', y > innerHeight * 0.55);
+    sh.classList.toggle('end', $('#nextP').getBoundingClientRect().top < innerHeight * 0.75);
+    // chaque élément apparaît quand il entre à l'écran, ou s'il a été dépassé d'un coup (sommaire, fin de page)
+    const lim = innerHeight * 0.94;
+    for (const el of sh.querySelectorAll('.rv:not(.in)')) if (el.getBoundingClientRect().top < lim) el.classList.add('in');
+  });
+}
+$('#sheet').addEventListener('scroll', sheetScroll, { passive: true });
 function closeProject(quiet) {
   if (!$('#sheet').classList.contains('open')) return;
   if (!quiet) channelSwitch();
