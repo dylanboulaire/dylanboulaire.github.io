@@ -7,20 +7,36 @@
 <meta name="description" content="Portfolio de Dylan Boulaire : direction artistique, montage vidéo, motion design et graphisme. Directeur artistique en alternance chez Inu Studio, Sup de Pub Bordeaux.">
 <link rel="canonical" href="https://dylanboulaire.github.io/">
 <meta name="theme-color" content="#ebe6f5">
+<meta name="author" content="Dylan Boulaire">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="keywords" content="Dylan Boulaire, directeur artistique, monteur vidéo, motion designer, graphiste, Bordeaux, portfolio, alternance, Inu Studio, Sup de Pub">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://dylanboulaire.github.io/">
 <meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Dylan Boulaire · Portfolio">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:title" content="Dylan Boulaire — Vidéo, motion et graphisme">
 <meta property="og:description" content="Reportages, motion design et identités visuelles. Bordeaux.">
 <meta property="og:image" content="https://dylanboulaire.github.io/media/og.jpg">
-<link rel="icon" href="assets/logo/favicon.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Dylan Boulaire, portfolio de direction artistique, montage vidéo et motion design">
+<meta name="twitter:title" content="Dylan Boulaire — Vidéo, motion et graphisme">
+<meta name="twitter:description" content="Reportages, motion design et identités visuelles. Bordeaux.">
+<meta name="twitter:image" content="https://dylanboulaire.github.io/media/og.jpg">
+<link rel="me" href="https://www.linkedin.com/in/dylan-boulaire/">
+<link rel="icon" href="assets/logo/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" href="assets/fonts/InstrumentSerif-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/PlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="content/projets.json" as="fetch" crossorigin>
+<link rel="preload" href="content/site.json" as="fetch" crossorigin>
+<link rel="preload" href="media/dimensions.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <script>try{var m=localStorage.getItem('mode');document.documentElement.dataset.mode=m||(matchMedia('(prefers-color-scheme:dark)').matches?'nuit':'aube')}catch(e){}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Dylan Boulaire","jobTitle":"Directeur artistique, monteur vidéo et motion designer","worksFor":{"@type":"Organization","name":"Inu Studio"},"address":{"@type":"PostalAddress","addressLocality":"Bordeaux","addressRegion":"Nouvelle-Aquitaine","addressCountry":"FR"},"email":"mailto:boulairedylan@gmail.com","url":"https://dylanboulaire.github.io/","image":"https://dylanboulaire.github.io/media/portrait.webp","sameAs":["https://www.linkedin.com/in/dylan-boulaire/"],"alumniOf":[{"@type":"CollegeOrUniversity","name":"IUT de Lannion"},{"@type":"CollegeOrUniversity","name":"Sup de Pub Bordeaux"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","@id":"https://dylanboulaire.github.io/#dylan","name":"Dylan Boulaire","jobTitle":"Directeur artistique, monteur vidéo et motion designer","worksFor":{"@type":"Organization","name":"Inu Studio"},"address":{"@type":"PostalAddress","addressLocality":"Bordeaux","addressRegion":"Nouvelle-Aquitaine","addressCountry":"FR"},"email":"mailto:boulairedylan@gmail.com","url":"https://dylanboulaire.github.io/","image":"https://dylanboulaire.github.io/media/portrait.webp","sameAs":["https://www.linkedin.com/in/dylan-boulaire/"],"alumniOf":[{"@type":"CollegeOrUniversity","name":"IUT de Lannion"},{"@type":"CollegeOrUniversity","name":"Sup de Pub Bordeaux"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Dylan Boulaire · Portfolio","url":"https://dylanboulaire.github.io/","inLanguage":"fr-FR","author":{"@id":"https://dylanboulaire.github.io/#dylan"}}</script>
 </head>
 <body>
 <a class="skip" href="#projets">Aller aux projets</a>
@@ -99,7 +115,9 @@
         <p class="ti-name mono" id="tiName"></p>
         <p class="ti-desc" id="tiDesc"></p>
         <p class="ti-meta mono" id="tiMeta"></p>
+        <button class="ti-open mono" id="tiOpen"><i></i><span>Ouvrir le projet</span></button>
       </div>
+      <ul class="sr" id="projList" aria-label="Liste des projets"></ul>
       <div class="tape-nav mono"><button id="prev" aria-label="Cassette précédente">[ ↑ ]</button><span id="count">01 / 01</span><button id="next" aria-label="Cassette suivante">[ ↓ ]</button></div>
     </div>
   </section>
