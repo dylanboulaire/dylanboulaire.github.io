@@ -312,6 +312,7 @@ async function start() {
     const U = S.univers, P = S.projets, C = S.terrain, A = S.apropos, G = S.galerie;
     const UL = Math.max(1, U.h - vh), PL = Math.max(1, P.h - vh), CL = Math.max(1, C.h - vh), GL = Math.max(1, G.h - vh);
     const end = Math.max(G.top + GL + vh, document.documentElement.scrollHeight - vh);
+    const wideX = innerWidth / vh > 1.25 ? 330 * Math.min(1, innerWidth / vh / 1.67) : 0;
     const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, portal: 0, bill: 0, cut: false, ...o });
     const lakeFar = at(LAKE, 0, 60, -2000);
     const lakeLogo = at(LAKE, 0, 135, 0);
@@ -350,8 +351,9 @@ async function start() {
       k(G.top, 'gal', at(GAL, 0, 150, 2500), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0 }),
       k(G.top + GL, 'gal', at(GAL, 0, -60, 2250), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0 }),
       /* 9. Contact : les images se rangent, le logo revient */
-      k(G.top + GL + vh * 0.75, 'gal', at(GAL, 0, 320, 1500), at(GAL, 0, 220, 0), { lg: at(GAL, 0, -40, 0), ls: 1 }),
-      k(end + 1, 'gal', at(GAL, 0, 320, 1450), at(GAL, 0, 220, 0), { lg: at(GAL, 0, -40, 0), ls: 1 })
+      // sur écran large, le logo se pose à droite du titre ; sur téléphone, il reste centré sous le texte
+      k(G.top + GL + vh * 0.75, 'gal', at(GAL, 0, 320, 1500), at(GAL, 0, 220, 0), { lg: at(GAL, wideX, wideX ? 150 : -40, 0), ls: wideX ? 1.25 : 1 }),
+      k(end + 1, 'gal', at(GAL, 0, 320, 1450), at(GAL, 0, 220, 0), { lg: at(GAL, wideX, wideX ? 160 : -40, 0), ls: wideX ? 1.3 : 1 })
     ];
   }
   const cam = { snap: false, portal: 0, bill: 0, pos: V(), tgt: V(), lg: V(), ls: 1, la: 1, op: 1, draw: 1, scat: 0, gal: 0, par: 1, refl: 0, zones: new Set(['lac']), zone: 'lac', galScroll: 0 };
@@ -478,6 +480,7 @@ async function start() {
     if (sheetEl?.classList.contains('open') || lbEl?.classList.contains('open') || reelEl?.classList.contains('open')) { clock.getDelta(); return; }   // une fiche couvre l'écran : le décor se repose
     story(scrollY);   // le défilement est déjà adouci par Lenis : pas de second lissage
     if (Math.abs(cam.op - lastOp) > 0.002) { lastOp = cam.op; canvas.style.opacity = cam.op.toFixed(3); }
+    if (started && cam.op < 0.003 && lastOp < 0.003) return;   // décor invisible (profil, contact) : rien à dessiner
 
     /* qualité adaptative : si la machine peine, on baisse la résolution de rendu */
     if (++frames > 90) {

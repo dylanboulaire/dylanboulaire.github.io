@@ -11,8 +11,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+let DIMS = {}, DOCS = {};
 const COLORS = { 'Alternance': '#f08a6c', 'Vidéo': '#e0505f', 'Motion': '#a99bff', 'Graphisme': '#e2bd62', 'Communication': '#62c2d4', 'Photo': '#86c48f' };
-const BASE_TITLE = document.title;
+const BASE_TITLE = document.title, metaDesc = document.querySelector('meta[name=description]'), BASE_DESC = metaDesc?.content;
 
 let projets = [], view = [], filtre = 'Tout', site = {};
 let mx = innerWidth / 2, my = innerHeight / 2, pmx = mx, pmy = my;
@@ -122,7 +123,9 @@ document.addEventListener('click', e => {
 /* ---------------- Données ---------------- */
 Promise.all([
   fetch('content/site.json').then(r => r.json()),
-  fetch('content/projets.json').then(r => r.json())
+  fetch('content/projets.json').then(r => r.json()),
+  fetch('media/dimensions.json').then(r => r.json()).then(d => { DIMS = d; }).catch(() => {}),
+  fetch('media/docs/apercus/index.json').then(r => r.json()).then(d => { DOCS = d; }).catch(() => {})
 ]).then(([s, data]) => {
   site = s;
   $('#role').textContent = s.metier;
@@ -147,6 +150,7 @@ Promise.all([
     render(true);
   };
   render(false);
+  seoProjects();
   buildGallery();
   setupLenses();
   setupReveals();
@@ -155,6 +159,20 @@ Promise.all([
   console.error(err);
   $('#tiDesc').textContent = 'Les projets n’ont pas pu être chargés. Ouvre le site via un serveur (GitHub Pages ou « npx serve ») plutôt qu’en double-cliquant sur le fichier.';
 });
+
+/* Référencement : la liste des projets en texte (lue par les moteurs et les lecteurs d'écran) et en données structurées */
+function seoProjects() {
+  const abs = u => new URL(u, location.origin + '/').href;
+  $('#projList').innerHTML = projets.map(p => `<li><a href="#${esc(p.slug)}"><strong>${esc(p.titre)}</strong></a> · ${esc([p.categorie, p.client, p.annee].filter(Boolean).join(' · '))}. ${esc(p.resume || '')}</li>`).join('');
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'ItemList', name: 'Projets de Dylan Boulaire',
+    itemListElement: projets.map((p, i) => ({
+      '@type': 'ListItem', position: i + 1,
+      item: { '@type': 'CreativeWork', name: p.titre, description: p.resume, genre: p.categorie, dateCreated: p.annee, image: abs(p.couverture), url: abs('/#' + p.slug), creator: { '@id': 'https://dylanboulaire.github.io/#dylan' }, ...(p.client ? { sourceOrganization: { '@type': 'Organization', name: p.client } } : {}) }
+    }))
+  };
+  const sc = document.createElement('script'); sc.type = 'application/ld+json'; sc.textContent = JSON.stringify(ld); document.head.appendChild(sc);
+}
 
 /* ---------------- Cassettes VHS sur un arc ---------------- */
 const tapesSec = $('#projets'), arc = $('#arc');
@@ -166,12 +184,15 @@ function render(fromFilter) {
   tapesSec.style.setProperty('--n', Math.max(view.length - 1, 1));
   arc.innerHTML = view.map((p, i) => {
     const c = COLORS[p.categorie] || '#e9e4f0', long = (p.titre || '').length > 11 ? ' long' : '';
+    // le visuel garde ses proportions : rien n'est rogné, la bande colorée comble le reste de la jaquette
+    const d = DIMS[p.couverture], ar = d ? Math.max(0.9, Math.min(1.9, d[0] / d[1])).toFixed(3) : '1.333';
     return `<button class="tape" data-i="${i}" style="--c:${c}" aria-label="${esc(p.titre)}, ${esc(p.categorie)} ${esc(p.annee)}">
       <span class="tape-shadow"></span>
       <span class="tape-in">
         <span class="tf tape-face front">
           <span class="tape-top"><b></b><span>Home video</span><span>${esc(p.annee)}</span></span>
-          <span class="tape-art"><img src="${esc(p.couverture)}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async"></span>
+          <span class="tape-art" style="--ar:${ar}"><img src="${esc(p.couverture)}" alt="Visuel du projet ${esc(p.titre)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async"${d ? ` width="${d[0]}" height="${d[1]}"` : ''}><span class="tape-play"><i></i>Lire</span></span>
+          <span class="tape-band"><i></i><i></i><i></i><span>${esc(p.client || p.categorie)}</span></span>
           <span class="tape-title${long}">${esc(p.titre)}</span>
           <span class="tape-foot"><span class="vhs">VHS</span><span>${esc(p.categorie)}</span><span>SP</span></span>
           <span class="tape-glare"></span><span class="tape-dim"></span>
@@ -194,7 +215,7 @@ let tw = 260, R = 1100, TH = 0.3;
 function sizeArc() {
   const mob = innerWidth < 760;
   tw = mob ? Math.min(innerWidth * 0.5, 240, innerHeight * 0.27) : clamp(innerWidth * 0.19, 210, 310);
-  if (innerHeight < 760 && !mob) tw = Math.min(tw, innerHeight * 0.36);
+  if (innerHeight < 900 && !mob) tw = Math.min(tw, innerHeight * 0.33);
   R = mob ? innerWidth * 1.25 : clamp(innerWidth * 0.9, 900, 1500);
   TH = (tw * 1.12) / R;
   arc.style.setProperty('--tw', tw + 'px');
@@ -216,11 +237,15 @@ function goTo(i) {
   scrollToY(top);
 }
 
-let current = -1, clockT = 0;
+let current = -1, clockT = 0, laidPos = NaN, laidMode = '';
 function layoutTapes(force) {
   const n = view.length;
+  // à l'arrêt, seule la cassette centrale respire : inutile de recalculer les autres à chaque image
+  const still = !force && pos === laidPos && laidMode === root.dataset.mode;
+  laidPos = pos; laidMode = root.dataset.mode;
   tapes.forEach(({ el, dim }, i) => {
     const o = i - pos, a = Math.abs(o);
+    if (still && (a >= 0.5 || reduce)) return;
     if (a > 5.5) { if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden'; return; }
     el.style.visibility = '';
     const ang = o * TH;
@@ -259,6 +284,7 @@ arc.addEventListener('pointermove', e => {
   b.style.setProperty('--gx', (x * 100).toFixed(0) + '%');
   b.style.setProperty('--gy', (y * 100).toFixed(0) + '%');
 });
+$('#tiOpen').onclick = () => { if (view[current]) location.hash = view[current].slug; };
 $('#prev').onclick = () => goTo(current - 1);
 $('#next').onclick = () => goTo(current + 1);
 addEventListener('keydown', e => {
@@ -318,9 +344,6 @@ function channelSwitch() {
 
 function ytId(u) { const m = String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
 /* dimensions connues des images et aperçus des PDF : la mosaïque se construit sans sauter au chargement */
-let DIMS = {}, DOCS = {};
-fetch('media/dimensions.json').then(r => r.json()).then(d => { DIMS = d; }).catch(() => {});
-fetch('media/docs/apercus/index.json').then(r => r.json()).then(d => { DOCS = d; }).catch(() => {});
 const docName = src => String(src).split('/').pop().replace(/\.pdf$/i, '');
 function mediaHTML(m) {
   const t = `<span class="t">${esc(m.titre)}${m.info ? `<small>${esc(m.info)}</small>` : ''}</span>`;
@@ -349,9 +372,10 @@ function openProject(p, instant) {
       <div class="sheet-head"><div><p class="mono" style="margin:0;color:var(--soft)">Cassette ${p2(projets.indexOf(p) + 1)} / ${p2(projets.length)}</p><h2 id="sT">${esc(p.titre)}</h2></div><p class="lead">${esc(p.resume)}</p></div>
       <button class="cover" data-img="${esc(p.couverture)}"><img src="${esc(p.couverture)}" alt=""${DIMS[p.couverture] ? ` width="${DIMS[p.couverture][0]}" height="${DIMS[p.couverture][1]}"` : ''}></button>
       <dl class="meta mono"><div><dt>[ Rôle ]</dt><dd>${esc(p.role)}</dd></div><div><dt>[ Client ]</dt><dd>${esc(p.client)}</dd></div><div><dt>[ Année ]</dt><dd>${esc(p.annee)}</dd></div><div><dt>[ Outils ]</dt><dd>${(p.outils || []).map(esc).join(', ')}</dd></div></dl>
-      ${Object.entries(groups).map(([g, ms]) => `<section class="group"><h3 class="mono">[ ${esc(g)} ]</h3><div class="grid" style="--cols:${Math.min(3, ms.length)}">${ms.map(mediaHTML).join('')}</div></section>`).join('')}
+      ${Object.entries(groups).map(([g, ms]) => `<section class="group"><h3 class="mono">[ ${esc(g)} ]</h3><div class="grid" style="--cols:${Math.min(3, ms.length)}">${ms.map((m, k) => mediaHTML(m).replace(/^<(\w+) /, `<$1 style="--k:${k}" `)).join('')}</div></section>`).join('')}
       <button class="nextp" id="nextP"><small class="mono">[ Cassette suivante ]</small><span>${esc(nextOf(p).titre)}</span></button>`;
     document.title = `${p.titre} — Dylan Boulaire`;
+    if (metaDesc && p.resume) metaDesc.content = p.resume;
     $('#sheet').classList.add('open'); $('#sheet').scrollTop = 0;
     document.body.style.overflow = 'hidden'; lenis?.stop();
     $('#close').focus({ preventScroll: true });
@@ -365,7 +389,7 @@ function closeProject(quiet) {
   if (!quiet) channelSwitch();
   $('#sheet').classList.remove('open');
   document.body.style.overflow = ''; lenis?.start();
-  document.title = BASE_TITLE;
+  document.title = BASE_TITLE; if (metaDesc) metaDesc.content = BASE_DESC;
   $('#channel').textContent = `CH ${p2(sections.indexOf(tapesSec) + 1)} · Projets`;
 }
 function openFromHash(first) {
@@ -433,7 +457,7 @@ let lastOver = null;
 function updateCursor(el) {
   if (!el) return;
   let label = '';
-  if (el.closest('.tape.on')) label = '[ Lire la cassette ]';
+  if (el.closest('.tape.on')) label = '';
   else if (el.closest('.tape')) label = '[ Sélectionner ]';
   else if (el.closest('.tapes-pin') && !el.closest('button,a')) label = '[ Glisser / défiler ]';
   else if (el.closest('.gal-pin') && !el.closest('button,a')) label = document.body.dataset.ghover ? '[ Ouvrir ]' : '[ Glisser ]';
@@ -584,7 +608,9 @@ function lensFrame(vx, vy) {
 
 let pmx2 = mx, pmy2 = my, cursorTick = 0, pinO = 1;
 const tapesPin = $('.tapes-pin');
-function frame() {
+let frameT = 0;
+function frame(time) {
+  const fdt = Math.min(0.05, frameT ? (time - frameT) / 1000 : 1 / 60); frameT = time;
   const vx = mx - pmx2, vy = my - pmy2; pmx2 = mx; pmy2 = my;
   lx += (mx - lx) * 0.06; ly += (my - ly) * 0.06;
   const nx = lx / innerWidth - 0.5, ny = ly / innerHeight - 0.5;
@@ -595,10 +621,12 @@ function frame() {
     if (++cursorTick % 12 === 0 && lastOver) updateCursor(document.elementFromPoint(mx, my) || lastOver);
   }
   /* Cassettes (seulement quand elles sont à l'écran) */
-  clockT += 1 / 60;
+  clockT += fdt;
   if (tapes.length && L.projets && scrollY + innerHeight > L.projets.top && scrollY < L.projets.top + L.projets.h) {
     target = scrollTarget();
-    pos += (target - pos) * (reduce ? 1 : 0.14);
+    // amorti indépendant de la fréquence d'affichage : aussi doux à 60 qu'à 144 images par seconde
+    pos += (target - pos) * (reduce ? 1 : 1 - Math.exp(-fdt * 9));
+    if (Math.abs(target - pos) < 0.0004) pos = target;
     layoutTapes(false);
   }
   /* les cassettes s'effacent quand on quitte la section, pendant que la caméra file vers l'écran */
@@ -612,7 +640,7 @@ function frame() {
 }
 function loop(time) {
   lenis?.raf(time);
-  frame();
+  frame(time);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
