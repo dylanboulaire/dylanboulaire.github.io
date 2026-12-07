@@ -570,7 +570,7 @@ async function start() {
      Le bouton de l'accueil (ou un clic sur la télé) tourne la caméra vers elle ; arrivée devant l'écran, la bande démo s'ouvre en grand. */
   const tv = lac.tv, tvHit = tv.hit;
   tvHit.forEach(m => m.layers.enable(0));
-  let tvGo = 0, tvK = 0, tvSent = false, tvHover = false, tvArrive = 0;
+  let tvGlowS = 0, tvGo = 0, tvK = 0, tvSent = false, tvHover = false, tvArrive = 0;
   const tvScreen = V(), tvFront = V(), tvPos = V(), tvTgt = V();
   function tvRequest(r) {
     if (!started || reduce || scrollY > innerHeight * 0.6 || cam.zone !== 'lac') return false;
@@ -657,8 +657,9 @@ async function start() {
       tvTgt.copy(cam.tgt).lerp(tvScreen, eT);
       camera.position.lerp(tvPos, eP);
       camera.lookAt(tvTgt);
-      tv.u.uGlow.value = tvK;
     }
+    tvGlowS += ((tvHover ? 1 : 0) - tvGlowS) * (1 - Math.exp(-rdt * 6));
+    tv.u.uGlow.value = Math.max(tvK, tvGlowS * 0.8);
     tv.u.uMix.value = clamp(tv.u.uMix.value + (tvGo && tv.u.uHas.value > 0.5 ? rdt * 1.6 : -rdt * 1.6), 0, 1);
     if (tvGo && tvK >= 1 && !tvSent) {
       tvArrive += rdt;

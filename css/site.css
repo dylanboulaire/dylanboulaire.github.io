@@ -359,6 +359,9 @@ html:not(.gl) .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minm
 .sheet-bar{position:sticky;top:calc(var(--frame) + 58px);z-index:5;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 calc(var(--frame) + var(--pad));height:0;overflow:visible;transform:translateY(22px)}
 .sheet-bar #sTc{padding:7px 13px;border-radius:99px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12px;letter-spacing:.08em;opacity:0;transition:opacity .4s}
 .sheet.scrolled .sheet-bar #sTc{opacity:1}
+/* une fois la couverture passée, un voile en haut de la fiche : le texte ne passe plus sous les boutons */
+.sheet-in::before{content:"";position:sticky;top:0;display:block;height:calc(var(--frame) + 128px);margin-bottom:calc(-1 * (var(--frame) + 128px));background:linear-gradient(var(--bg) 66%,color-mix(in srgb,var(--bg) 0%,transparent));z-index:4;pointer-events:none;opacity:0;transition:opacity .35s}
+.sheet.scrolled .sheet-in::before{opacity:1}
 .sb-nav{display:flex;gap:8px;margin-left:auto}
 :root[data-mode=nuit] .clap{background:#14141c;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 30px 60px -30px rgba(0,0,0,.8)}
 .sheet-bar button{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;min-width:38px;padding:9px 14px;border:1px solid var(--line);border-radius:99px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .25s,color .25s,transform .25s}
@@ -656,3 +659,9 @@ html.gl .bigmark{visibility:hidden;flex:1 1 auto;width:auto;aspect-ratio:auto;mi
   .ph-hero h2{font-size:min(10vw,22vh)}
   .ph-kick{margin-bottom:10px}
 }
+/* la bande démo s'allume comme un vieux téléviseur : une ligne blanche qui s'ouvre en image */
+.reel-modal.open{animation:fadeIn .3s both}
+.reel-modal.open video{animation:crtOn .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes crtOn{0%{transform:scale(.9,.004);filter:brightness(4)}45%{transform:scale(.96,.012);filter:brightness(3)}70%{transform:scale(1,1.02);filter:brightness(1.4)}100%{transform:none;filter:none}}
+@media (prefers-reduced-motion:reduce){.reel-modal.open,.reel-modal.open video{animation:none}}

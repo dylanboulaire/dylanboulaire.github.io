@@ -12,6 +12,8 @@ Chaque projet devient automatiquement une cassette VHS dans l'arc, avec la coule
 ## Où est quoi
 - `content/projets.json` : tous les projets (titre, rôle, client, médias...)
 - `content/site.json` : accroche, bio, email, matériel, parcours, logiciels, CV, bande démo
+- `media/reel.mp4` : la bande démo. La télé du ponton passe une copie légère, `media/reel-tv.mp4` ; si la bande démo change, refaire cette copie avec :
+  `ffmpeg -i media/reel.mp4 -an -vf "scale=384:216,fps=24" -c:v libx264 -crf 31 -pix_fmt yuv420p -movflags +faststart media/reel-tv.mp4`
 - `media/` : images en WebP (garde-les sous ~300 Ko), PDF dans `media/docs/`, portrait dans `media/portrait.webp`
 - `assets/logo/` : logo vectorisé (logo.svg) + ses deux formes (dome.png, tri.png)
 - `css/site.css` : tout le style ; couleurs des ambiances en haut du fichier
