@@ -157,6 +157,10 @@ html.gl .lens{opacity:0;pointer-events:none}
   .scrollhint{display:none}
   .lens{top:38%}
 }
+/* tablette : le nom et la présentation tiennent côte à côte sans se toucher */
+@media (min-width:761px) and (max-width:1100px){.title{font-size:min(10vw,20vh)}.hero-side{max-width:34ch}.scrollhint{display:none}}
+/* petit téléphone : le bloc du nom se fait plus compact, le logo garde sa place au-dessus */
+@media (max-width:760px) and (max-height:700px){.title{font-size:54px}#ville{display:none}.hero-side{gap:10px}.kicker{margin-bottom:6px;font-size:10px;letter-spacing:.04em;white-space:nowrap}}
 
 /* Loupe liquide sur les titres (lettres découpées par main.js) */
 .lw{display:inline-block;white-space:nowrap}
@@ -446,8 +450,8 @@ html:not(.gl) .gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minm
   .pg-grid .w3,.pg-grid .w2{grid-column:span 6}
   .ph-hero{margin:calc(var(--frame) + 10px) calc(var(--frame) + 6px) 0;border-radius:14px;height:calc(100svh - var(--frame) * 2 - 70px)}
   .ph-down{display:none}
-  .ph-img{left:50%;right:auto;top:calc(var(--frame) + 74px);translate:-50% calc(var(--py) * .3px)}
-  .ph-img img{max-width:calc(100vw - var(--frame) * 2 - 60px);max-height:38svh}
+  .ph-img{left:50%;right:auto;top:41%;translate:-50% calc(-50% + var(--py) * .3px)}
+  .ph-img img{max-width:calc(100vw - var(--frame) * 2 - 44px);max-height:44svh}
   .ph-over{max-width:none}
   .sheet-bar{margin:0 calc(var(--frame) + 12px)}
   .sheet-bar #sTc{display:none}
@@ -606,4 +610,24 @@ html.gl .bigmark{visibility:hidden;flex:1 1 auto;width:auto;aspect-ratio:auto;mi
   .pidx-list a{grid-template-columns:36px minmax(0,1fr) auto;gap:12px}
   .pidx-list .c{display:none}
   .idx-btn{padding:6px 11px}
+}
+/* très petit écran : le bouton « Ouvrir le projet » garde sa place entre les deux flèches */
+@media (max-width:400px){.tape-info,.tape-nav{width:92vw!important}.ti-open{font-size:10.5px;letter-spacing:.06em;padding:9px 14px 9px 12px;gap:8px}.tape-nav{padding:0 8px!important}.tape-nav button{padding:7px 8px}}
+/* téléphone à l'horizontale : tout l'accueil tient dans l'écran */
+@media (max-height:520px) and (orientation:landscape){
+  .hero{min-height:0}
+  .title{font-size:min(9vw,21vh)}
+  .hero-copy{bottom:calc(var(--frame) + 46px);align-items:end}
+  #ville,.scrollhint{display:none}
+  .hero-side{gap:8px;max-width:30ch}
+  .hero-cap{display:none}
+  .tapes-head h2{white-space:nowrap}
+  .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:60vw}
+  .tape-info .ti-desc{display:none}
+  .ph-hero{min-height:0}
+  .ph-img img{max-height:calc(100svh - var(--frame) * 2 - 180px);max-width:44vw}
+  .ph-img{translate:0 calc(-50% + 46px + var(--py) * .3px)}
+  .ph-down{display:none}
+  .ph-hero h2{font-size:min(10vw,22vh)}
+  .ph-kick{margin-bottom:10px}
 }

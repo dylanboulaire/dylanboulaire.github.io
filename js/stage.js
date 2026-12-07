@@ -404,7 +404,7 @@ async function start() {
     const wideX = innerWidth / vh > 1.25 ? 330 * Math.min(1, innerWidth / vh / 1.67) : 0;
     const k = (y, z, pos, tgt, o = {}) => ({ y, z, pos, tgt, op: 1, draw: 1, scat: 0, gal: 0, lg: pos, ls: 1, la: 1, par: 1, refl: 0, portal: 0, bill: 0, sh: 0, cut: false, ...o });
     const lakeFar = at(LAKE, 0, 60, -2000);
-    const lakeLogo = at(LAKE, 0, 135, 0);
+    const lakeLogo = at(LAKE, 0, camera.aspect < 0.6 ? 192 : camera.aspect < 0.95 ? 172 : 135, 0);   // sur téléphone, le logo monte un peu pour laisser la place au nom
     const roomLogo = V(100, 205, 0);
     const shelf = V(-700, 220, 200);
     const courtTop = at(COURT, 0, 320, 0);
@@ -565,7 +565,7 @@ async function start() {
   const sheetEl = document.getElementById('sheet'), lbEl = document.getElementById('lb'), reelEl = document.getElementById('reelModal');
   function frame() {
     requestAnimationFrame(frame);
-    const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+    const raw = clock.getDelta(), dt = Math.min(raw, 0.05), rdt = Math.min(raw, 0.25), time = clock.elapsedTime;
     restoreLights();
     if (sheetEl?.classList.contains('open') || lbEl?.classList.contains('open') || reelEl?.classList.contains('open')) { clock.getDelta(); return; }   // une fiche couvre l'écran : le décor se repose
     story(scrollY);   // le défilement est déjà adouci par Lenis : pas de second lissage
@@ -585,7 +585,7 @@ async function start() {
     pU.uBurstT.value += dt;
     pU.uScatter.value = cam.scat;
     // la forme suit le défilement avec un léger amorti ; la nuit, les particules s'additionnent et brillent
-    shapeS += (cam.sh - shapeS) * (1 - Math.exp(-dt * 5)); pU.uShape.value = shapeS;
+    shapeS += (cam.sh - shapeS) * (1 - Math.exp(-rdt * 5)); pU.uShape.value = shapeS;   // horloge réelle : la métamorphose garde son rythme même si l'image saccade
     const blend = night.value > 0.5 ? THREE.AdditiveBlending : THREE.NormalBlending;
     if (pMat.blending !== blend) { pMat.blending = blend; rMat.blending = blend; }
 
@@ -596,7 +596,7 @@ async function start() {
     /* le logo : il se tourne en partie vers la caméra et suit la souris, pour qu'on voie son épaisseur */
     logoPivot.visible = cam.la > 0.01;
     // le logo suit sa trajectoire avec un léger amorti : ses mouvements restent souples même quand on défile vite
-    const dmp = 1 - Math.exp(-dt * 9), kL = cam.snap || !logoReady ? 1 : dmp + (1 - dmp) * cam.bill;
+    const dmp = 1 - Math.exp(-rdt * 9), kL = cam.snap || !logoReady ? 1 : dmp + (1 - dmp) * cam.bill;
     logoPos.lerp(cam.lg, kL); logoS += (cam.ls - logoS) * kL; logoReady = true;
     logoPivot.position.copy(logoPos);
     logoPivot.position.y += reduce || cam.bill > 0.5 ? 0 : Math.sin(time * 0.9) * 8 * logoS;

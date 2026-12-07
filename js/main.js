@@ -932,3 +932,40 @@ $('#idxList').addEventListener('click', e => { if (e.target.closest('a')) closeI
   });
   $('#idxList').addEventListener('pointerleave', () => prev.classList.remove('on'));
 }
+
+/* Fenêtres (fiche, index, image agrandie, bande démo) : le clavier reste à l'intérieur tant qu'elles sont ouvertes,
+   et à la fermeture on retrouve l'élément d'où l'on venait */
+{
+  const DLG = ['#reelModal', '#lb', '#sheet', '#pidx'].map(s => $(s)).filter(Boolean);
+  const FOC = 'a[href],button:not([disabled]),input,select,textarea,video[controls],[tabindex]:not([tabindex="-1"])';
+  const openers = new Map();
+  const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+  const top = () => DLG.find(d => d.classList.contains('open'));
+  DLG.forEach(d => {
+    let was = d.classList.contains('open');
+    new MutationObserver(() => {
+      const now = d.classList.contains('open'); if (now === was) return; was = now;
+      if (now) {
+        const a = document.activeElement;
+        if (a && a !== document.body && !d.contains(a)) openers.set(d, a);
+        requestAnimationFrame(() => { if (!d.contains(document.activeElement)) ([...d.querySelectorAll(FOC)].find(visible))?.focus({ preventScroll: true }); });
+      } else {
+        const o = openers.get(d); openers.delete(d);
+        if (d.contains(document.activeElement) || document.activeElement === document.body) {
+          const next = top();
+          if (o && o.isConnected && visible(o) && (!next || next.contains(o))) o.focus({ preventScroll: true });
+          else if (next) ([...next.querySelectorAll(FOC)].find(visible))?.focus({ preventScroll: true });
+          else document.activeElement?.blur?.();
+        }
+      }
+    }).observe(d, { attributes: true, attributeFilter: ['class'] });
+  });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const d = top(); if (!d) return;
+    const f = [...d.querySelectorAll(FOC)].filter(visible); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  });
+}
