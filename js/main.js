@@ -359,6 +359,19 @@ function mediaHTML(m) {
   const badge = `PDF${d && d.pages > 1 ? ` · ${d.pages} p.` : ''}`;
   return `<a class="media doc" href="${esc(encodeURI(m.src))}" target="_blank" rel="noopener"><span class="fr"><span class="stack">${prev}</span><span class="badge mono">${badge}</span><span class="open mono">Ouvrir ↗</span></span>${t}</a>`;
 }
+/* Les logiciels du clap : leur icône plutôt que leur nom (les tuiles Adobe sont redessinées en CSS) */
+const ADOBE = { 'Photoshop': ['Ps', '#001e36', '#31a8ff'], 'Lightroom': ['Lr', '#001e36', '#31a8ff'], 'Illustrator': ['Ai', '#330000', '#ff9a00'],
+  'InDesign': ['Id', '#49021f', '#ff3366'], 'After Effects': ['Ae', '#00005b', '#9999ff'], 'Premiere Pro': ['Pr', '#00005b', '#9999ff'] };
+const ICONS = {
+  'Figma': '<svg viewBox="-12 -4 62 65" aria-hidden="true"><path fill="#1abcfe" d="M19 28.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0z"/><path fill="#0acf83" d="M0 47.5A9.5 9.5 0 0 1 9.5 38H19v9.5a9.5 9.5 0 1 1-19 0z"/><path fill="#ff7262" d="M19 0v19h9.5a9.5 9.5 0 1 0 0-19H19z"/><path fill="#f24e1e" d="M0 9.5A9.5 9.5 0 0 0 9.5 19H19V0H9.5A9.5 9.5 0 0 0 0 9.5z"/><path fill="#a259ff" d="M0 28.5A9.5 9.5 0 0 0 9.5 38H19V19H9.5A9.5 9.5 0 0 0 0 28.5z"/></svg>',
+  'Blender': '<svg viewBox="-3 -3 30 30" aria-hidden="true"><path fill="#e87d0d" d="M12.51 13.214c.046-.8.438-1.506 1.03-2.006a3.424 3.424 0 0 1 2.212-.79c.85 0 1.631.3 2.211.79.592.5.983 1.206 1.028 2.005.045.823-.285 1.586-.865 2.153a3.389 3.389 0 0 1-2.374.938 3.393 3.393 0 0 1-2.376-.938c-.58-.567-.91-1.33-.865-2.152M7.35 14.831c.006.314.106.922.256 1.398a7.372 7.372 0 0 0 1.593 2.757 8.227 8.227 0 0 0 2.787 2.001 8.947 8.947 0 0 0 3.66.76 8.964 8.964 0 0 0 3.657-.772 8.285 8.285 0 0 0 2.785-2.01 7.428 7.428 0 0 0 1.592-2.762 6.964 6.964 0 0 0 .25-3.074 7.123 7.123 0 0 0-1.016-2.779 7.764 7.764 0 0 0-1.852-2.043h.002L13.566 2.55l-.02-.015c-.492-.378-1.319-.376-1.86.002-.547.382-.609 1.015-.123 1.415l-.001.001 3.126 2.543-9.53.01h-.013c-.788.001-1.545.518-1.695 1.172-.154.665.38 1.217 1.2 1.22V8.9l4.83-.01-8.62 6.617-.034.025c-.813.622-1.075 1.658-.563 2.313.52.667 1.625.668 2.447.004L7.414 14s-.069.52-.063.831zm12.09 1.741c-.97.988-2.326 1.548-3.795 1.55-1.47.004-2.827-.552-3.797-1.538a4.51 4.51 0 0 1-1.036-1.622 4.282 4.282 0 0 1 .282-3.519 4.702 4.702 0 0 1 1.153-1.371c.942-.768 2.141-1.183 3.396-1.185 1.256-.002 2.455.41 3.398 1.175.48.391.87.854 1.152 1.367a4.28 4.28 0 0 1 .522 1.706 4.236 4.236 0 0 1-.239 1.811 4.54 4.54 0 0 1-1.035 1.626"/><circle cx="15.72" cy="13.27" r="3.5" fill="#265787"/></svg>',
+  'Canva': '<b class="canva" aria-hidden="true">C</b>'
+};
+function toolHTML(o) {
+  const a = ADOBE[o];
+  const ic = a ? `<b class="adobe" style="--bg:${a[1]};--fg:${a[2]}" aria-hidden="true">${a[0]}</b>` : ICONS[o] || `<b class="adobe" style="--bg:#2a2a35;--fg:#fff" aria-hidden="true">${esc(o.slice(0, 2))}</b>`;
+  return `<li class="tool" title="${esc(o)}"><span class="ico">${ic}</span><small>${esc(o)}</small></li>`;
+}
 const nextOf = p => projets[(projets.indexOf(p) + 1) % projets.length];
 const prevOf = p => projets[(projets.indexOf(p) - 1 + projets.length) % projets.length];
 /* Fiche projet : une petite salle de projection.
@@ -399,7 +412,7 @@ function openProject(p, instant) {
               <div><dt>Rôle</dt><dd>${esc(p.role)}</dd></div>
               <div><dt>Année</dt><dd>${esc(p.annee)}</dd></div>
               <div><dt>Prises</dt><dd>${nb} média${nb > 1 ? 's' : ''}</dd></div>
-              <div class="wide"><dt>Outils</dt><dd>${(p.outils || []).map(o => `<span>${esc(o)}</span>`).join('')}</dd></div>
+              ${(p.outils || []).length ? `<div class="wide"><dt>Outils</dt><dd><ul class="tools">${p.outils.map(toolHTML).join('')}</ul></dd></div>` : ''}
             </dl>
           </div>
         </section>
@@ -499,14 +512,33 @@ $('#lb').onclick = e => { if (!e.target.closest('#lbImg,#lbPrev,#lbNext')) $('#l
 addEventListener('keydown', e => { if (!$('#lb').classList.contains('open')) return; if (e.key === 'ArrowRight') lbGo(1); if (e.key === 'ArrowLeft') lbGo(-1); });
 
 /* Bande démo en plein écran */
-$('#playReel').onclick = () => { const v = $('#reelFull'); $('#reelModal').classList.add('open'); v.currentTime = 0; v.play().catch(() => {}); };
-const closeReel = () => { $('#reelModal').classList.remove('open'); $('#reelFull').pause(); };
+/* Bande démo : la caméra va d'abord la chercher sur la télé du ponton (s'il y a la 3D et qu'on est à l'accueil),
+   puis elle s'ouvre en grand ; sinon elle s'ouvre tout de suite */
+const showReel = () => {
+  const v = $('#reelFull'); $('#reelModal').classList.add('open'); v.currentTime = 0; v.play().catch(() => {});
+  document.dispatchEvent(new CustomEvent('reel-shown'));
+};
+let tvTrip = false;
+const askReel = () => {
+  if (tvTrip || $('#reelModal').classList.contains('open')) return;
+  const r = { ok: false };
+  document.dispatchEvent(new CustomEvent('reel-request', { detail: r }));
+  if (!r.ok) return showReel();
+  tvTrip = true; document.body.classList.add('tv'); document.body.style.overflow = 'hidden'; lenis?.stop();
+};
+$('#playReel').onclick = askReel;
+document.addEventListener('reel-ask', askReel);
+document.addEventListener('reel-open', () => { if (tvTrip) showReel(); });
+const closeReel = () => {
+  $('#reelModal').classList.remove('open'); $('#reelFull').pause();
+  if (tvTrip) { tvTrip = false; document.body.classList.remove('tv'); document.body.style.overflow = ''; lenis?.start(); document.dispatchEvent(new CustomEvent('reel-closed')); }
+};
 $('#reelX').onclick = closeReel;
 $('#reelModal').onclick = e => { if (e.target.id === 'reelModal') closeReel(); };
 
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if ($('#reelModal').classList.contains('open')) closeReel();
+  if ($('#reelModal').classList.contains('open') || tvTrip) closeReel();
   else if ($('#lb').classList.contains('open')) $('#lb').classList.remove('open');
   else if (court.on) endRally();
   else if ($('#sheet').classList.contains('open')) $('#close').click();
@@ -548,6 +580,11 @@ function updateCursor(el) {
   cLabel.classList.toggle('on', !!label && cMoved);
 }
 document.addEventListener('pointerover', e => { lastOver = e.target; updateCursor(lastOver); });
+let tvOver = false;
+document.addEventListener('tv-hover', e => {
+  tvOver = e.detail; document.body.classList.toggle('tv-hover', tvOver);
+  if (tvOver) { cText.textContent = '[ Lire la bande démo ]'; cLabel.classList.toggle('on', cMoved); } else updateCursor(lastOver);
+});
 
 /* Profil : la cassette du portrait tourne avec le défilement et la souris, un clic la retourne ;
    la bio s'allume mot à mot en passant au milieu de l'écran */

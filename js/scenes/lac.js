@@ -318,6 +318,81 @@ export function buildLac(night, small) {
   const lakeMats = [woodA, woodB, hull.material, hullBand.material];
   const lakeCols = lakeMats.map(m => m.color.clone());
 
+  /* ---------- La vieille télé posée sur le ponton : elle passe la bande démo ----------
+     Au bout du ponton, près de la lanterne : le bouton « Bande démo » (ou un clic sur elle) y emmène la caméra. */
+  const tvG = new THREE.Group();
+  const TVL = [-10, -150], TVX = 1050 + TVL[0] * Math.cos(0.55) + TVL[1] * Math.sin(0.55), TVZ = -760 - TVL[0] * Math.sin(0.55) + TVL[1] * Math.cos(0.55);
+  tvG.position.set(TVX, WATER + 30, TVZ);
+  tvG.rotation.y = Math.atan2(-TVX, 1500 - TVZ);          // elle regarde vers la rive
+  tvG.scale.setScalar(0.8);
+  g.add(tvG);
+  const tvShell = new THREE.MeshLambertMaterial({ color: '#efe3cf' }), tvDark = new THREE.MeshLambertMaterial({ color: '#2e2a35' }), tvWood = new THREE.MeshLambertMaterial({ color: '#9a6f55' });
+  [tvShell, tvDark, tvWood].forEach(m => { lakeMats.push(m); lakeCols.push(m.color.clone()); });
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(150, 46, 86), tvWood); crate.position.y = 23; tvG.add(crate);
+  [-1, 1].forEach(sx => { const sl = new THREE.Mesh(new THREE.BoxGeometry(152, 6, 88), woodB); sl.position.set(0, 12 + (sx + 1) * 11, 0); tvG.add(sl); });
+  const body = new THREE.Group(); body.position.y = 46; tvG.add(body);
+  [[-58, -28], [58, -28], [-58, 28], [58, 28]].forEach(([x, z]) => { const lg = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 4, 16, 6), tvDark); lg.position.set(x, 8, z); body.add(lg); });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(150, 104, 84), tvShell); box.position.set(0, 68, 0); body.add(box);
+  const bezel = new THREE.Mesh(new THREE.BoxGeometry(104, 82, 6), tvDark); bezel.position.set(-17, 68, 42); body.add(bezel);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(28, 82, 3), new THREE.MeshLambertMaterial({ color: '#d9cbb3' })); panel.position.set(54, 68, 42.5); body.add(panel);
+  lakeMats.push(panel.material); lakeCols.push(panel.material.color.clone());
+  [92, 66].forEach(y => { const kn = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 6, 14), tvDark); kn.rotation.x = Math.PI / 2; kn.position.set(54, y, 46); body.add(kn); });
+  for (let i = 0; i < 5; i++) { const gr = new THREE.Mesh(new THREE.BoxGeometry(18, 2, 1), tvDark); gr.position.set(54, 44 - i * 5, 44.5); body.add(gr); }
+  [-1, 1].forEach(sx => {
+    const an = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.6, 76, 5), tvDark);
+    an.position.set(sx * 16, 120 + 32, -6); an.rotation.z = -sx * 0.45; body.add(an);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(3, 6, 5), tvDark); tip.position.set(sx * (16 + Math.sin(0.45) * 38), 120 + 32 + Math.cos(0.45) * 38, -6); body.add(tip);
+  });
+  const ant = new THREE.Mesh(new THREE.SphereGeometry(10, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), tvDark); ant.position.set(0, 120, -6); body.add(ant);
+  // l'écran : une mire en attendant, puis la bande démo, avec ses lignes, son bombé et un souffle de neige au changement
+  const tvU = { uTex: { value: null }, uHas: { value: 0 }, uMix: { value: 0 }, uTime: time, uNight: night, uGlow: { value: 0 } };
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(92, 70), new THREE.ShaderMaterial({
+    uniforms: tvU, vertexShader: vtx,
+    fragmentShader: `uniform sampler2D uTex; uniform float uHas, uMix, uTime, uNight, uGlow; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec2 c = vUv - .5; vec2 uv = .5 + c * (1. + dot(c, c) * .22);
+        vec3 bars[7]; bars[0]=vec3(.85); bars[1]=vec3(.85,.82,.2); bars[2]=vec3(.2,.8,.82); bars[3]=vec3(.2,.78,.25); bars[4]=vec3(.78,.22,.8); bars[5]=vec3(.8,.2,.22); bars[6]=vec3(.2,.25,.82);
+        int bi = int(clamp(uv.x * 7., 0., 6.));
+        vec3 mire = uv.y > .3 ? bars[bi] : (uv.y > .22 ? vec3(.1) : vec3(fract(uv.x * 4.) < .5 ? .15 : .9));
+        vec3 vid = uHas > .5 ? texture2D(uTex, clamp(uv, 0., 1.)).rgb : mire;
+        float snow = h(floor(uv * vec2(180., 140.)) + floor(uTime * 24.));
+        float m = smoothstep(0., 1., uMix), burst = sin(3.14159 * clamp(uMix, 0., 1.));
+        vec3 col = mix(mire, vid, m);
+        col = mix(col, vec3(snow), burst * .85);
+        col *= .86 + .14 * sin(uv.y * 420. - uTime * 6.);
+        col *= 1. - smoothstep(.36, .62, length(c * vec2(1., 1.1)));
+        if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) col = vec3(.04);
+        col *= mix(1., 1.25, uNight) * (1. + uGlow * .25);
+        gl_FragColor = vec4(col, 1.);
+      }`
+  }));
+  screen.position.set(-17, 68, 45.2); body.add(screen);
+  // la lueur de l'écran sur les planches, surtout la nuit
+  const tvGlow = new THREE.Mesh(new THREE.PlaneGeometry(420, 320), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: tvU, vertexShader: vtx,
+    fragmentShader: `uniform float uNight, uGlow; varying vec2 vUv; void main(){ float d = length((vUv - .5) * vec2(1., 1.3)) * 2.; float a = pow(max(0., 1. - d), 2.2) * (mix(.12, .55, uNight) + uGlow * .25); gl_FragColor = vec4(vec3(.65, .8, 1.) * a, 1.); }`
+  }));
+  tvGlow.position.set(-17, 68, 52); body.add(tvGlow);
+  let tvVideo = null;
+  const tv = {
+    group: tvG, hit: [box, screen, bezel, panel, crate],
+    screenWorld: target => screen.getWorldPosition(target),
+    frontWorld: target => target.set(0, 0, 1).applyQuaternion(tvG.quaternion),
+    load() {
+      if (tvVideo) return tvVideo;
+      tvVideo = document.createElement('video');
+      Object.assign(tvVideo, { src: 'media/reel-tv.mp4', muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous', preload: 'auto' });
+      tvVideo.setAttribute('muted', ''); tvVideo.setAttribute('playsinline', '');
+      const t = new THREE.VideoTexture(tvVideo); t.minFilter = THREE.LinearFilter;
+      tvVideo.addEventListener('playing', () => { tvU.uTex.value = t; tvU.uHas.value = 1; }, { once: true });
+      return tvVideo;
+    },
+    play() { const v = tv.load(); v.play().catch(() => {}); },
+    pause() { tvVideo?.pause(); },
+    u: tvU
+  };
+
   /* ---------- Rochers, nénuphars, roseaux ---------- */
   const rockM = new THREE.MeshLambertMaterial({ color: '#9a93c4', flatShading: true }); lakeMats.push(rockM); lakeCols.push(rockM.color.clone());
   [[-260, 400, 70], [-180, 430, 40], [180, 395, 55], [1300, 420, 90], [-1500, 410, 80], [-1420, 440, 45]].forEach(([x, z, r]) => {
@@ -443,5 +518,5 @@ export function buildLac(night, small) {
       u.l.rotation.z = flap; u.r.rotation.z = -flap;
     });
   }
-  return { group: g, update };
+  return { group: g, update, tv };
 }

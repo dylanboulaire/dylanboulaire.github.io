@@ -104,11 +104,11 @@ async function start() {
       }
       put(S2, i, x, y, z); }
     /* balle de tennis : une sphère, et sa couture qui fait le tour */
-    { const onSeam = R() < 0.16; let x, y, z;
+    { const onSeam = R() < 0.2; let x, y, z;
       if (onSeam) {
         const t = R() * Math.PI * 2, a = 0.75, b = 0.25;
         x = a * Math.cos(t) + b * Math.cos(3 * t); y = a * Math.sin(t) - b * Math.sin(3 * t); z = 2 * Math.sqrt(a * b) * Math.sin(2 * t);
-        const l = Math.hypot(x, y, z), r = 158 + gauss() * 3; x = x / l * r; y = y / l * r; z = z / l * r; seam[i] = 1;
+        const l = Math.hypot(x, y, z), r = 155 + gauss() * 2; x = x / l * r; y = y / l * r; z = z / l * r; seam[i] = 1;
       } else {
         const th = R() * Math.PI * 2, ph = Math.acos(2 * R() - 1), r = 150 + gauss() * 7;
         x = r * Math.sin(ph) * Math.cos(th); y = r * Math.cos(ph); z = r * Math.sin(ph) * Math.sin(th);
@@ -136,12 +136,17 @@ async function start() {
       attribute vec2 aUv; attribute float aSeed, aSeam; attribute vec3 aS1, aS2, aS3, aS4;
       uniform float uTime, uAssemble, uScatter, uSize, uPxH, uBurstT, uScale, uShape;
       uniform vec2 uBurst; uniform vec3 uTrail[${TRAIL}];
-      varying vec2 vUv; varying float vSeed, vA, vZ, vHeat, vSeam, vCore, vHalo;
+      varying vec2 vUv; varying float vSeed, vA, vZ, vHeat, vSeam, vCore, vHalo, vBall, vLit;
       vec3 shapeAt(float k){
         if (k < .5) return position;
         if (k < 1.5) return aS1;
         if (k < 2.5) return aS2;
-        if (k < 3.5) { float a = uTime*.35; return vec3(aS3.x*cos(a) + aS3.z*sin(a), aS3.y, -aS3.x*sin(a) + aS3.z*cos(a)); }
+        if (k < 3.5) {
+          // la balle se balance doucement au lieu de tourner : sa couture en « sourire » reste toujours lisible
+          float a = .55 + sin(uTime*.42)*.38, b = -.35 + sin(uTime*.31)*.12;
+          vec3 q = vec3(aS3.x*cos(a) + aS3.z*sin(a), aS3.y, -aS3.x*sin(a) + aS3.z*cos(a));
+          return vec3(q.x, q.y*cos(b) - q.z*sin(b), q.y*sin(b) + q.z*cos(b));
+        }
         if (k < 4.5) return aS4;
         return position;
       }
@@ -156,6 +161,9 @@ async function start() {
         float st = clamp(tt*1.6 - aSeed*.6, 0., 1.); st = st*st*(3. - 2.*st);
         vec3 p = mix(shapeAt(ka), shapeAt(ka + 1.), st);
         float mid = sin(3.14159*st);
+        // la balle de tennis prend sa couleur et son relief (éclairée d'en haut à gauche)
+        vBall = ka == 2. ? st : ka == 3. ? 1. - st : 0.;
+        vLit = dot(normalize(shapeAt(3.) + .001), normalize(vec3(-.45, .62, .65)));
         // en transition, chaque particule part dans le tourbillon puis se pose dans sa nouvelle forme
         p += flow(p, uTime*.6 + aSeed*6.) * mid * (70. + 90.*aSeed);
         float ra = mid * (aSeed - .5) * 1.6, cr = cos(ra), sr = sin(ra);
@@ -199,13 +207,16 @@ async function start() {
         vHalo = step(fract(aSeed*3.71), .045);
         gl_PointSize = clamp(uSize * uScale * uPxH / -mv.z * (.55 + aSeed*.75 + big) * (1. + mid*.25) * (1. + vHalo*7.), 1., 26. + vHalo*90.);
         vUv = aUv; vSeed = aSeed; vZ = p.z / ${DEPTH}.; vHeat = clamp(heat*1.4 + mid*.35 + bf, 0., 1.);
-        vSeam = aSeam * (1. - abs(uShape - 3.)) ; vSeam = clamp(vSeam, 0., 1.);
+        vSeam = aSeam * vBall;
         vCore = 1. - clamp(length(p) / 210., 0., 1.);
         vA = (1. - uScatter*.85) * (.25 + .75*as);
+        // la moitié arrière de la balle s'efface : on ne voit pas la couture de derrière à travers
+        float cz = (modelViewMatrix * vec4(0., 0., 0., 1.)).z;
+        vA *= mix(1., .12, vBall * smoothstep(-10., -90., (mv.z - cz) / uScale));
       }`;
   const fragmentShader = `
       uniform float uNight, uTime, uAlpha;
-      varying vec2 vUv; varying float vSeed, vA, vZ, vHeat, vSeam, vCore, vHalo;
+      varying vec2 vUv; varying float vSeed, vA, vZ, vHeat, vSeam, vCore, vHalo, vBall, vLit;
       void main(){
         float d = length(gl_PointCoord - .5);
         if (d > .5) discard;
@@ -223,8 +234,12 @@ async function start() {
         c *= .86 + .22*(vZ + .5);
         // le cœur du logo et les remous de la souris s'illuminent, jusqu'au blanc
         c = mix(c, vec3(1., .93, 1.), clamp(vHeat*.85 + smoothstep(.55, 1., vCore)*.3, 0., 1.) * mix(1., .55, uNight));
-        float tw = step(.955, vSeed) * (.5 + .5*sin(uTime*4. + vSeed*80.));
-        c = mix(c, vec3(1.), max(tw, vSeam*.9));
+        // la balle : jaune fluo, avec son ombre propre, et la couture blanche
+        vec3 ball = mix(vec3(.55,.66,.12), vec3(.86,.96,.3), smoothstep(-.6, .5, vLit)) + vec3(.14,.12,.06) * smoothstep(.55, .95, vLit);
+        ball *= .9 + .2*fract(vSeed*5.3);
+        c = mix(c, ball, vBall * .92);
+        float tw = step(.955, vSeed) * (.5 + .5*sin(uTime*4. + vSeed*80.)) * (1. - vBall);
+        c = mix(c, vec3(1.), max(tw, vSeam));
         float alpha = a * vA * uAlpha;
         // la nuit, les particules s'additionnent : le logo brille sur le ciel noir
         gl_FragColor = vec4(c * mix(1., .62, uNight), alpha * mix(1., .42, uNight));
@@ -536,18 +551,51 @@ async function start() {
   });
   function dragMove(e) {
     const dx = e.clientX - galDrag.x, dy = galDrag.touch ? 0 : e.clientY - galDrag.y;
-    galDrag.x = e.clientX; galDrag.y = e.clientY;
+    galDrag.x = e.clientX; galDrag.y = e.clientY; galDrag.lt = performance.now();
     if (Math.hypot(e.clientX - galDrag.sx, e.clientY - galDrag.sy) > 6) galDrag.moved = true;
-    const kk = 0.0045;
+    // environ un demi-tour pour un glisser d'un bord à l'autre de l'écran : précis, sans s'emballer
+    const kk = Math.PI / Math.max(900, innerWidth) * (galDrag.touch ? 1.1 : 0.85);
     spin(dy * kk, dx * kk);
-    avx = avx * 0.5 + dy * kk * 0.5; avy = avy * 0.5 + dx * kk * 0.5;
+    avx = clamp(avx * 0.6 + dy * kk * 0.4, -0.018, 0.018); avy = clamp(avy * 0.6 + dx * kk * 0.4, -0.018, 0.018);
   }
   addEventListener('pointerup', () => {
     if (!galDrag) return;
     const was = galDrag; galDrag = null;
+    if (performance.now() - (was.lt || 0) > 90) avx = avy = 0;   // on a lâché sans élan : le globe ne repart pas
     if (!was.moved) { hoverTile(); if (hovered) document.dispatchEvent(new CustomEvent('open-project', { detail: hovered.userData.pic.p.slug })); avx = avy = 0; }
   });
   addEventListener('pointercancel', () => { galDrag = null; });
+
+  /* ---------- La bande démo passe sur la télé du ponton ----------
+     Le bouton de l'accueil (ou un clic sur la télé) tourne la caméra vers elle ; arrivée devant l'écran, la bande démo s'ouvre en grand. */
+  const tv = lac.tv, tvHit = tv.hit;
+  tvHit.forEach(m => m.layers.enable(0));
+  let tvGo = 0, tvK = 0, tvSent = false, tvHover = false, tvArrive = 0;
+  const tvScreen = V(), tvFront = V(), tvPos = V(), tvTgt = V();
+  function tvRequest(r) {
+    if (!started || reduce || scrollY > innerHeight * 0.6 || cam.zone !== 'lac') return false;
+    if (r) r.ok = true;
+    tvGo = 1; tvSent = false; tvArrive = 0; tv.play();
+    return true;
+  }
+  document.addEventListener('reel-request', e => tvRequest(e.detail));
+  document.addEventListener('reel-closed', () => { tvGo = 0; tvSent = false; });
+  document.addEventListener('reel-shown', () => tv.pause());
+  function tvPick() {
+    if (cam.zone !== 'lac' || tvGo || !lac.group.visible) return false;
+    ray.setFromCamera(ndc, camera);
+    return ray.intersectObjects(tvHit, false).length > 0;
+  }
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    const h = !e.target.closest('a,button,input,.hud,.sheet,.lb,.reel-modal') && tvPick();
+    if (h !== tvHover) { tvHover = h; document.dispatchEvent(new CustomEvent('tv-hover', { detail: h })); }
+  }, { passive: true });
+  addEventListener('click', e => {
+    if (e.button || e.target.closest('a,button,input,.hud,.sheet,.lb,.reel-modal')) return;
+    ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    if (tvPick()) document.dispatchEvent(new CustomEvent('reel-ask'));
+  });
 
   /* L'assemblage du logo attend la fin de l'écran de chargement */
   let assembling = reduce;
@@ -560,7 +608,7 @@ async function start() {
   let lastOp = -1, slow = 0, frames = 0;
   const mouseL = new THREE.Vector2(1e5, 1e5);
   const toCam = V(), wp = V(), outV = V(), tmpT = V(), eul = new THREE.Euler(), logoPos = V();
-  let logoS = 1, logoReady = false, shapeS = 0;
+  let logoS = 1, logoReady = false, shapeS = 0, shapeV = 0;
   resize();
   const sheetEl = document.getElementById('sheet'), lbEl = document.getElementById('lb'), reelEl = document.getElementById('reelModal');
   function frame() {
@@ -585,13 +633,37 @@ async function start() {
     pU.uBurstT.value += dt;
     pU.uScatter.value = cam.scat;
     // la forme suit le défilement avec un léger amorti ; la nuit, les particules s'additionnent et brillent
-    shapeS += (cam.sh - shapeS) * (1 - Math.exp(-rdt * 5)); pU.uShape.value = shapeS;   // horloge réelle : la métamorphose garde son rythme même si l'image saccade
+    /* la métamorphose vise toujours une forme entière (jamais une forme à moitié défaite quand on s'arrête de défiler)
+       et y va avec un ressort amorti : elle démarre et s'arrête en douceur, sur l'horloge réelle, même si l'image saccade */
+    { const tgtSh = Math.round(cam.sh), w = 4.2; let left = rdt;
+      while (left > 1e-4) { const h = Math.min(left, 1 / 120); shapeV += (w * w * (tgtSh - shapeS) - 2 * w * shapeV) * h; shapeS += shapeV * h; left -= h; }
+      if (Math.abs(tgtSh - shapeS) < 1e-3 && Math.abs(shapeV) < 1e-3) { shapeS = tgtSh; shapeV = 0; }
+      pU.uShape.value = clamp(shapeS, 0, 5); }
     const blend = night.value > 0.5 ? THREE.AdditiveBlending : THREE.NormalBlending;
     if (pMat.blending !== blend) { pMat.blending = blend; rMat.blending = blend; }
 
     camera.position.copy(cam.pos);
     if (!reduce && pointerIn && cam.par > 0) { camera.position.x += ndc.x * 40 * cam.par; camera.position.y += ndc.y * 26 * cam.par; }
     camera.lookAt(cam.tgt);
+    /* la caméra se tourne vers la télé du ponton, puis s'en approche */
+    const tvStep = rdt / (tvGo ? 1.5 : 1.2);
+    tvK = clamp(tvK + (tvGo ? tvStep : -tvStep), 0, 1);
+    if (tvK > 0) {
+      tv.screenWorld(tvScreen); tv.frontWorld(tvFront);
+      const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+      const d = 125 / (0.5 * 2 * tanH);
+      tvPos.copy(tvScreen).addScaledVector(tvFront, d); tvPos.y += d * 0.06;
+      const eT = ease(clamp(tvK * 1.45, 0, 1)), eP = ease(clamp(tvK * 1.15 - 0.15, 0, 1));
+      tvTgt.copy(cam.tgt).lerp(tvScreen, eT);
+      camera.position.lerp(tvPos, eP);
+      camera.lookAt(tvTgt);
+      tv.u.uGlow.value = tvK;
+    }
+    tv.u.uMix.value = clamp(tv.u.uMix.value + (tvGo && tv.u.uHas.value > 0.5 ? rdt * 1.6 : -rdt * 1.6), 0, 1);
+    if (tvGo && tvK >= 1 && !tvSent) {
+      tvArrive += rdt;
+      if (tvArrive > (tv.u.uMix.value >= 1 ? 0.7 : 2)) { tvSent = true; document.dispatchEvent(new CustomEvent('reel-open')); }
+    }
 
     /* le logo : il se tourne en partie vers la caméra et suit la souris, pour qu'on voie son épaisseur */
     logoPivot.visible = cam.la > 0.01;
@@ -649,7 +721,7 @@ async function start() {
     galleryLive = cam.zone === 'gal' && cam.gal > 0.98 && cam.op > 0.5;
     globe.visible = cam.zones.has('gal') && cam.gal > 0.001;
     if (globe.visible) {
-      if (!galDrag) { avx *= 0.95; avy *= 0.95; spin(avx, avy + (reduce ? 0 : 0.0012)); }
+      if (!galDrag) { const f = Math.exp(-rdt * 3.2), g = 60 * rdt; avx *= f; avy *= f; spin(avx * g, (avy + (reduce ? 0 : 0.0012)) * g); }
       spin(0, (cam.galScroll - lastGS) * Math.PI * 0.8);
       tiles.forEach(m => {
         const ud = m.userData;
