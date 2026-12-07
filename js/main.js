@@ -381,6 +381,7 @@ function openProject(p, instant) {
     $('#sTc').textContent = `[ ${p.categorie} · ${p.annee} ]`;
     $('#sBody').innerHTML = `
       <header class="ph-hero" style="--c:${col}">
+        <span class="ph-amb" style="background-image:url('${esc(p.couverture)}')" aria-hidden="true"></span>
         <button class="ph-img" data-img="${esc(p.couverture)}" aria-label="Agrandir la couverture"><img src="${esc(p.couverture)}" alt=""${dims(p.couverture)}></button>
         <div class="ph-over">
           <p class="ph-kick mono"><span class="ph-cat">${esc(p.categorie)}</span><span>Cassette ${p2(idx + 1)} / ${p2(projets.length)}</span><span>${esc(p.annee)}</span></p>
@@ -597,7 +598,7 @@ function capsFrame() {
     const S = L[c.sec]; if (!S) continue;
     let o;
     if (c.sec === 'top') o = clamp(1 - scrollY / (innerHeight * 0.45), 0, 1);
-    else { const raw = (scrollY - S.top) / Math.max(1, S.h - innerHeight); o = clamp(1 - Math.abs(raw - c.at) / c.span, 0, 1); }
+    else { const raw = (scrollY - S.top) / Math.max(1, S.h - innerHeight); o = clamp((1 - Math.abs(raw - c.at) / c.span) * 2.2, 0, 1); o = o * o * (3 - 2 * o); }   // un palier : la légende reste nette le temps de la lire
     o = +o.toFixed(3);
     if (o !== c.o) { c.o = o; c.el.style.setProperty('--o', o); }
   }
@@ -926,6 +927,7 @@ $('#idxList').addEventListener('click', e => { if (e.target.closest('a')) closeI
   $('#idxList').addEventListener('pointerover', e => {
     const a = e.target.closest('a'); if (!a || !fine) return;
     if (prev.getAttribute('src') !== a.dataset.cover) prev.src = a.dataset.cover;
+    if (!prev.classList.contains('on')) { tx = px = e.clientX + 150; ty = py = e.clientY; prev.style.transform = `translate(${px}px,${py}px) translate(-50%,-50%)`; }   // il apparaît sous la souris, sans traverser l'écran
     prev.classList.add('on');
   });
   $('#idxList').addEventListener('pointerleave', () => prev.classList.remove('on'));

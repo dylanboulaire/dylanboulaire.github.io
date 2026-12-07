@@ -434,7 +434,7 @@ async function start() {
       k(C.top + CL * 0.65, 'court', at(COURT, 0, -90, 920), at(COURT, 0, -230, -250), { lg: at(COURT, 0, -60, -120), ls: 0.5, sh: 3 }),
       k(C.top + CL, 'court', at(COURT, 0, 2050, 760), at(COURT, 0, -260, -40), { lg: at(COURT, 0, 160, 0), ls: 0.6, sh: 3 }),
       /* 7. Profil : on prend de la hauteur, le court reste en fond, le logo s'efface */
-      k(A.top + vh * 0.4, 'court', at(COURT, 0, 2700, 2300), at(COURT, 0, 400, 0), { op: 0.2, lg: at(COURT, 0, 700, 0), ls: 0.6, la: 0.8, scat: 0.25, sh: 3 }),
+      k(A.top + vh * 0.4, 'court', at(COURT, 0, 2700, 2300), at(COURT, 0, 400, 0), { op: 0.2, lg: at(COURT, 0, 700, 0), ls: 0.6, la: 0.12, scat: 0.6, sh: 3 }),
       /* 8. On s'envole vers la galerie : le logo reste au cœur du globe, les images tournent autour */
       k(G.top - vh * 0.7, 'gal', at(GAL, 0, -900, 3800), GAL, { op: 0.8, lg: GAL, ls: 1.2, sh: 3.55 }),
       k(G.top, 'gal', at(GAL, 0, 150, 2500), GAL, { gal: 1, lg: at(GAL, 0, -20, 0), ls: 2.4, par: 0, sh: 4 }),
@@ -551,7 +551,8 @@ async function start() {
 
   /* L'assemblage du logo attend la fin de l'écran de chargement */
   let assembling = reduce;
-  const go = () => { assembling = true; };
+  let asmT0 = 0;
+  const go = () => { assembling = true; asmT0 = performance.now(); };
   if (root.classList.contains('booted')) go(); else document.addEventListener('boot-done', go, { once: true });
 
   /* ---------- Boucle ---------- */
@@ -579,7 +580,8 @@ async function start() {
 
     night.value += (nightTarget - night.value) * 0.08;
     pU.uTime.value = reduce ? 0 : time;
-    if (assembling && pU.uAssemble.value < 1) pU.uAssemble.value = Math.min(1, pU.uAssemble.value + dt / 2.4);
+    // l'assemblage suit l'horloge réelle : même sur une machine lente, le logo est formé en 2,4 s
+    if (assembling && pU.uAssemble.value < 1) pU.uAssemble.value = Math.min(1, (performance.now() - asmT0) / 2400);
     pU.uBurstT.value += dt;
     pU.uScatter.value = cam.scat;
     // la forme suit le défilement avec un léger amorti ; la nuit, les particules s'additionnent et brillent
