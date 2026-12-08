@@ -130,11 +130,11 @@ async function start() {
   const trail = Array.from({ length: TRAIL }, () => V(1e5, 1e5, 0));
   const pU = {
     uTime: { value: 0 }, uAssemble: { value: reduce ? 1 : 0 }, uScatter: { value: 0 }, uSize: { value: step * 1.15 }, uPxH: { value: 500 },
-    uTrail: { value: trail }, uBurst: { value: new THREE.Vector2() }, uBurstT: { value: 99 }, uNight: night, uAlpha: { value: 1 }, uScale: { value: 1 }, uShape: { value: 0 }
+    uTrail: { value: trail }, uBurst: { value: new THREE.Vector2() }, uBurstT: { value: 99 }, uPulseT: { value: 99 }, uNight: night, uAlpha: { value: 1 }, uScale: { value: 1 }, uShape: { value: 0 }
   };
   const vertexShader = `
       attribute vec2 aUv; attribute float aSeed, aSeam; attribute vec3 aS1, aS2, aS3, aS4;
-      uniform float uTime, uAssemble, uScatter, uSize, uPxH, uBurstT, uScale, uShape;
+      uniform float uTime, uAssemble, uScatter, uSize, uPxH, uBurstT, uPulseT, uScale, uShape;
       uniform vec2 uBurst; uniform vec3 uTrail[${TRAIL}];
       varying vec2 vUv; varying float vSeed, vA, vZ, vHeat, vSeam, vCore, vHalo, vBall, vLit;
       vec3 shapeAt(float k){
@@ -177,6 +177,10 @@ async function start() {
         // quelques particules s'échappent et flottent autour de la forme, comme une poussière lumineuse
         float stray = step(.93, fract(aSeed*5.17));
         p += stray * (flow(p*.4 + aSeed*90., uTime*.25 + aSeed*9.) * 26. + normalize(p + .001) * (14. + 30.*fract(aSeed*3.3)));
+        // de temps en temps le logo « respire » : une onde part du cœur, la forme gonfle et s'éclaire, puis se repose
+        float pt = uPulseT - length(p.xy)*.0011 - aSeed*.07;
+        float pe = pt <= 0. ? 0. : pt < .2 ? smoothstep(0., .2, pt) : exp(-(pt - .2)*3.4);
+        p += normalize(p + .001) * pe * (14. + 26.*aSeed) + flow(p*.5 + aSeed*20., uTime) * pe * 9.;
         float n = .65 + .7*fract(aSeed*13.7 + sin(p.x*.05 + p.y*.07)*.5);
         vec3 disp = vec3(0.); float heat = 0.;
         for (int i = 0; i < ${TRAIL}; i++) {
@@ -205,8 +209,8 @@ async function start() {
         float big = step(.94, fract(aSeed*7.13)) * .9;
         // un petit nombre de particules sont des halos : larges, très transparents, ils font la lueur du cœur
         vHalo = step(fract(aSeed*3.71), .045);
-        gl_PointSize = clamp(uSize * uScale * uPxH / -mv.z * (.55 + aSeed*.75 + big) * (1. + mid*.25) * (1. + vHalo*7.), 1., 26. + vHalo*90.);
-        vUv = aUv; vSeed = aSeed; vZ = p.z / ${DEPTH}.; vHeat = clamp(heat*1.4 + mid*.35 + bf, 0., 1.);
+        gl_PointSize = clamp(uSize * uScale * uPxH / -mv.z * (.55 + aSeed*.75 + big) * (1. + mid*.25 + pe*.3) * (1. + vHalo*7.), 1., 26. + vHalo*90.);
+        vUv = aUv; vSeed = aSeed; vZ = p.z / ${DEPTH}.; vHeat = clamp(heat*1.4 + mid*.35 + bf + pe*(.55 + .4*aSeed), 0., 1.);
         vSeam = aSeam * vBall;
         vCore = 1. - clamp(length(p) / 210., 0., 1.);
         vA = (1. - uScatter*.85) * (.25 + .75*as);
@@ -570,7 +574,7 @@ async function start() {
      Le bouton de l'accueil (ou un clic sur la télé) tourne la caméra vers elle ; arrivée devant l'écran, la bande démo s'ouvre en grand. */
   const tv = lac.tv, tvHit = tv.hit;
   tvHit.forEach(m => m.layers.enable(0));
-  let tvGlowS = 0, tvGo = 0, tvK = 0, tvSent = false, tvHover = false, tvArrive = 0;
+  let tvGlowS = 0, tvGo = 0, tvK = 0, tvSent = false, tvHover = false, tvArrive = 0, tvPlaying = false, reelShown = false;
   const tvScreen = V(), tvFront = V(), tvPos = V(), tvTgt = V();
   function tvRequest(r) {
     if (!started || reduce || scrollY > innerHeight * 0.6 || cam.zone !== 'lac') return false;
@@ -579,8 +583,8 @@ async function start() {
     return true;
   }
   document.addEventListener('reel-request', e => tvRequest(e.detail));
-  document.addEventListener('reel-closed', () => { tvGo = 0; tvSent = false; });
-  document.addEventListener('reel-shown', () => tv.pause());
+  document.addEventListener('reel-closed', () => { tvGo = 0; tvSent = false; reelShown = false; });
+  document.addEventListener('reel-shown', () => { reelShown = true; });
   function tvPick() {
     if (cam.zone !== 'lac' || tvGo || !lac.group.visible) return false;
     ray.setFromCamera(ndc, camera);
@@ -608,7 +612,7 @@ async function start() {
   let lastOp = -1, slow = 0, frames = 0;
   const mouseL = new THREE.Vector2(1e5, 1e5);
   const toCam = V(), wp = V(), outV = V(), tmpT = V(), eul = new THREE.Euler(), logoPos = V();
-  let logoS = 1, logoReady = false, shapeS = 0, shapeV = 0;
+  let logoS = 1, logoReady = false, shapeS = 0, shapeV = 0, pulseNext = 3;
   resize();
   const sheetEl = document.getElementById('sheet'), lbEl = document.getElementById('lb'), reelEl = document.getElementById('reelModal');
   function frame() {
@@ -631,6 +635,9 @@ async function start() {
     // l'assemblage suit l'horloge réelle : même sur une machine lente, le logo est formé en 2,4 s
     if (assembling && pU.uAssemble.value < 1) pU.uAssemble.value = Math.min(1, (performance.now() - asmT0) / 2400);
     pU.uBurstT.value += dt;
+    /* la pulsation : toutes les 6 à 10 secondes, quand le logo est posé dans une forme */
+    pU.uPulseT.value += dt;
+    if (!reduce && pU.uAssemble.value >= 1 && Math.abs(shapeS - Math.round(shapeS)) < 0.02 && pU.uPulseT.value > pulseNext) { pU.uPulseT.value = 0; pulseNext = 6 + Math.random() * 4; }
     pU.uScatter.value = cam.scat;
     // la forme suit le défilement avec un léger amorti ; la nuit, les particules s'additionnent et brillent
     /* la métamorphose vise toujours une forme entière (jamais une forme à moitié défaite quand on s'arrête de défiler)
@@ -660,7 +667,10 @@ async function start() {
     }
     tvGlowS += ((tvHover ? 1 : 0) - tvGlowS) * (1 - Math.exp(-rdt * 6));
     tv.u.uGlow.value = Math.max(tvK, tvGlowS * 0.8);
-    tv.u.uMix.value = clamp(tv.u.uMix.value + (tvGo && tv.u.uHas.value > 0.5 ? rdt * 1.6 : -rdt * 1.6), 0, 1);
+    /* la bande démo tourne en boucle sur la télé tant que le lac est à l'écran, et se met en pause ailleurs */
+    const tvWant = started && !reduce && !reelShown && lac.group.visible && cam.zone === 'lac' && !document.hidden;
+    if (tvWant !== tvPlaying) { tvPlaying = tvWant; tvWant ? tv.play() : tv.pause(); }
+    tv.u.uMix.value = clamp(tv.u.uMix.value + (tv.u.uHas.value > 0.5 ? rdt * 1.2 : -rdt * 1.2), 0, 1);
     if (tvGo && tvK >= 1 && !tvSent) {
       tvArrive += rdt;
       if (tvArrive > (tv.u.uMix.value >= 1 ? 0.7 : 2)) { tvSent = true; document.dispatchEvent(new CustomEvent('reel-open')); }

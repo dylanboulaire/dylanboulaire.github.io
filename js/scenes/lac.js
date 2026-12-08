@@ -344,22 +344,17 @@ export function buildLac(night, small) {
     const tip = new THREE.Mesh(new THREE.SphereGeometry(3, 6, 5), tvDark); tip.position.set(sx * (16 + Math.sin(0.45) * 38), 120 + 32 + Math.cos(0.45) * 38, -6); body.add(tip);
   });
   const ant = new THREE.Mesh(new THREE.SphereGeometry(10, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), tvDark); ant.position.set(0, 120, -6); body.add(ant);
-  // l'écran : une mire en attendant, puis la bande démo, avec ses lignes, son bombé et un souffle de neige au changement
+  // l'écran : la bande démo tourne en boucle, avec ses lignes et son bombé de vieux téléviseur
   const tvU = { uTex: { value: null }, uHas: { value: 0 }, uMix: { value: 0 }, uTime: time, uNight: night, uGlow: { value: 0 } };
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(92, 70), new THREE.ShaderMaterial({
     uniforms: tvU, vertexShader: vtx,
     fragmentShader: `uniform sampler2D uTex; uniform float uHas, uMix, uTime, uNight, uGlow; varying vec2 vUv;
-      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
         vec2 c = vUv - .5; vec2 uv = .5 + c * (1. + dot(c, c) * .22);
-        vec3 bars[7]; bars[0]=vec3(.85); bars[1]=vec3(.85,.82,.2); bars[2]=vec3(.2,.8,.82); bars[3]=vec3(.2,.78,.25); bars[4]=vec3(.78,.22,.8); bars[5]=vec3(.8,.2,.22); bars[6]=vec3(.2,.25,.82);
-        int bi = int(clamp(uv.x * 7., 0., 6.));
-        vec3 mire = uv.y > .3 ? bars[bi] : (uv.y > .22 ? vec3(.1) : vec3(fract(uv.x * 4.) < .5 ? .15 : .9));
-        vec3 vid = uHas > .5 ? texture2D(uTex, clamp(uv, 0., 1.)).rgb : mire;
-        float snow = h(floor(uv * vec2(180., 140.)) + floor(uTime * 24.));
-        float m = smoothstep(0., 1., uMix), burst = sin(3.14159 * clamp(uMix, 0., 1.));
-        vec3 col = mix(mire, vid, m);
-        col = mix(col, vec3(snow), burst * .85);
+        // en attendant la vidéo : un écran éteint, bleu nuit, à peine lumineux au centre
+        vec3 off = mix(vec3(.05, .06, .1), vec3(.16, .18, .28), 1. - smoothstep(0., .5, length(c)));
+        vec3 vid = uHas > .5 ? texture2D(uTex, clamp(uv, 0., 1.)).rgb : off;
+        vec3 col = mix(off, vid, smoothstep(0., 1., uMix));
         col *= .86 + .14 * sin(uv.y * 420. - uTime * 6.);
         col *= 1. - smoothstep(.36, .62, length(c * vec2(1., 1.1)));
         if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) col = vec3(.04);

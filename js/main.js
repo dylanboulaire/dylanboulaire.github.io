@@ -190,7 +190,7 @@ function render(fromFilter) {
       <span class="tape-in" aria-hidden="true">
         <span class="tf tape-face front">
           <span class="tape-top"><b></b><span>Home video</span><span>${esc(p.annee)}</span></span>
-          <span class="tape-art"><img src="${esc(p.couverture)}" alt="Visuel du projet ${esc(p.titre)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async"></span>
+          <span class="tape-art"><img class="ta-bg" src="${esc(p.couverture)}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async"><img class="ta-img" src="${esc(p.couverture)}" alt="Visuel du projet ${esc(p.titre)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async"></span>
           <span class="tape-title${long}">${esc(p.titre)}</span>
           <span class="tape-foot"><span class="vhs">VHS</span><span>${esc(p.categorie)}</span><span>SP</span></span>
           <span class="tape-glare"></span><span class="tape-dim"></span>
