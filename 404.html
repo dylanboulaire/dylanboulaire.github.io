@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Page introuvable · Dylan Boulaire</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ebe6f5">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/logo/apple-touch-icon.png">
+<style>
+@font-face{font-family:Instrument;src:url(/assets/fonts/InstrumentSerif-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Instrument;src:url(/assets/fonts/InstrumentSerif-400i.woff2) format("woff2");font-style:italic;font-display:swap}
+@font-face{font-family:Plex;src:url(/assets/fonts/PlexMono-400.woff2) format("woff2");font-display:swap}
+:root{--bg:#ebe6f5;--ink:#212b45;--soft:#5d6582;--line:#212b4524;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--ink:#ededed;--soft:#9a9a9a;--line:#ffffff1c;color-scheme:dark}}
+:root[data-mode=aube]{--bg:#ebe6f5;--ink:#212b45;--soft:#5d6582;--line:#212b4524;color-scheme:light}
+:root[data-mode=nuit]{--bg:#000;--ink:#ededed;--soft:#9a9a9a;--line:#ffffff1c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 19px/1.5 Instrument,"Times New Roman",serif;display:grid;place-items:center;padding:clamp(16px,4vw,48px)}
+.mono{font-family:Plex,ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+main{width:min(720px,100%);text-align:center}
+.screen{position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:clamp(24px,4vw,40px);background:linear-gradient(90deg,#c0c0c0 0 14.28%,#c0c000 0 28.57%,#00c0c0 0 42.85%,#00c000 0 57.14%,#c000c0 0 71.42%,#c00000 0 85.71%,#0000c0 0)}
+.screen::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+.screen::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))}
+.tag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1;background:#000;color:#ededed;padding:10px 16px;white-space:nowrap;animation:blink 1.6s steps(1) infinite}
+.rec{position:absolute;left:14px;top:12px;z-index:1;color:#fff;text-shadow:0 1px 2px #000}
+@keyframes blink{50%{opacity:.35}}
+h1{font-size:clamp(40px,8vw,84px);line-height:1;font-weight:400;letter-spacing:-.02em;margin:0 0 .3em}
+p{color:var(--soft);margin:0 auto 1.6em;max-width:38ch}
+a{color:inherit}
+.back{display:inline-flex;gap:.6em;align-items:center;border:1px solid var(--ink);padding:12px 18px;text-decoration:none;transition:background .2s,color .2s}
+.back:hover,.back:focus-visible{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:1px solid var(--ink);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){.tag{animation:none}}
+</style>
+<script>try{var m=localStorage.getItem('mode');if(m)document.documentElement.dataset.mode=m}catch(e){}</script>
+</head>
+<body>
+<main>
+  <div class="screen" aria-hidden="true"><span class="rec mono">CH 404</span><span class="tag mono">Pas de signal</span></div>
+  <h1>Cette bande <em>n’existe pas.</em></h1>
+  <p>La page demandée a été déplacée ou n’a jamais été tournée. Le portfolio, lui, est toujours là.</p>
+  <a class="back mono" href="/">← Retour au portfolio</a>
+</main>
+</body>
+</html>

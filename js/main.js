@@ -69,7 +69,7 @@ function setMode(m) {
   root.dataset.mode = m;
   const b = $('#modeBtn');
   b.querySelector('.sw-l').textContent = m === 'nuit' ? 'Nuit' : 'Aube';
-  b.setAttribute('aria-pressed', m === 'nuit');
+  b.title = m === 'nuit' ? 'Passer en ambiance aube' : 'Passer en ambiance nuit';
   $('meta[name=theme-color]').content = m === 'nuit' ? '#000000' : '#ebe6f5';
   try { localStorage.setItem('mode', m); } catch (e) {}
   document.dispatchEvent(new CustomEvent('ambiance', { detail: m }));
@@ -163,7 +163,7 @@ Promise.all([
 /* Référencement : la liste des projets en texte (lue par les moteurs et les lecteurs d'écran) et en données structurées */
 function seoProjects() {
   const abs = u => new URL(u, location.origin + '/').href;
-  $('#projList').innerHTML = projets.map(p => `<li><a href="#${esc(p.slug)}"><strong>${esc(p.titre)}</strong></a> · ${esc([p.categorie, p.client, p.annee].filter(Boolean).join(' · '))}. ${esc(p.resume || '')}</li>`).join('');
+  $('#projList').innerHTML = projets.map(p => `<li><a href="#${esc(p.slug)}" tabindex="-1"><strong>${esc(p.titre)}</strong></a> · ${esc([p.categorie, p.client, p.annee].filter(Boolean).join(' · '))}. ${esc(p.resume || '')}</li>`).join('');
   const ld = {
     '@context': 'https://schema.org', '@type': 'ItemList', name: 'Projets de Dylan Boulaire',
     itemListElement: projets.map((p, i) => ({
@@ -184,9 +184,10 @@ function render(fromFilter) {
   tapesSec.style.setProperty('--n', Math.max(view.length - 1, 1));
   arc.innerHTML = view.map((p, i) => {
     const c = COLORS[p.categorie] || '#e9e4f0', long = (p.titre || '').length > 11 ? ' long' : '';
-    return `<button class="tape" data-i="${i}" style="--c:${c}" aria-label="${esc(p.titre)}, ${esc(p.categorie)} ${esc(p.annee)}">
-      <span class="tape-shadow"></span>
-      <span class="tape-in">
+    return `<button class="tape" data-i="${i}" style="--c:${c}">
+      <span class="sr">${esc(p.titre)}, ${esc(p.categorie)} ${esc(p.annee)}</span>
+      <span class="tape-shadow" aria-hidden="true"></span>
+      <span class="tape-in" aria-hidden="true">
         <span class="tf tape-face front">
           <span class="tape-top"><b></b><span>Home video</span><span>${esc(p.annee)}</span></span>
           <span class="tape-art"><img src="${esc(p.couverture)}" alt="Visuel du projet ${esc(p.titre)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async"></span>
@@ -591,8 +592,7 @@ document.addEventListener('tv-hover', e => {
 const bioEl = $('#bio'), portrait = $('#portrait');
 let words = [], flipped = false, flipA = 0;
 function buildBio(text) {
-  bioEl.setAttribute('aria-label', text);
-  bioEl.innerHTML = text.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : `<span class="w" aria-hidden="true">${esc(w)}</span>`).join('');
+  bioEl.innerHTML = `<span class="sr">${esc(text)}</span>` + text.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : `<span class="w" aria-hidden="true">${esc(w)}</span>`).join('');
   words = [...bioEl.querySelectorAll('.w')].map(el => ({ el, o: -1, y: 0 }));
   measureAll();
 }
@@ -618,6 +618,10 @@ function buildGallery() {
   projets.forEach(p => [p.couverture, ...(p.medias || []).filter(m => m.type === 'image').map(m => m.src)].filter(Boolean).forEach(src => pics.push({ src, p })));
   $('#gCount').textContent = `(${p2(pics.length)} images)`;
   $('#galGrid').innerHTML = pics.map(({ src, p }) => `<li><a href="#${esc(p.slug)}"><img src="${esc(src)}" alt="${esc(p.titre)}" loading="lazy" decoding="async"></a></li>`).join('');
+  /* au clavier, la galerie 3D devient une bande de vignettes : la légende suit la vignette sélectionnée */
+  const gg = $('#galGrid');
+  gg.addEventListener('focusin', e => { const a = e.target.closest('a'); if (!a) return; const p = projets.find(q => '#' + q.slug === a.getAttribute('href')); if (p && root.classList.contains('gl')) document.dispatchEvent(new CustomEvent('gallery-hover', { detail: p })); a.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  gg.addEventListener('focusout', e => { if (!gg.contains(e.relatedTarget) && root.classList.contains('gl')) document.dispatchEvent(new CustomEvent('gallery-hover', { detail: null })); });
 }
 document.addEventListener('gallery-hover', e => {
   const p = e.detail;

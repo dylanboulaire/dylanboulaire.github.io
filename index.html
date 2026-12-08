@@ -25,9 +25,13 @@
 <meta name="twitter:description" content="Reportages, motion design et identités visuelles. Bordeaux.">
 <meta name="twitter:image" content="https://dylanboulaire.github.io/media/og.jpg">
 <link rel="me" href="https://www.linkedin.com/in/dylan-boulaire/">
-<link rel="icon" href="assets/logo/favicon.png" type="image/png">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="assets/logo/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo/favicon-96.png" type="image/png" sizes="96x96">
+<link rel="manifest" href="site.webmanifest">
 <link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" href="assets/logo/logo.svg" as="image" type="image/svg+xml" fetchpriority="high">
 <link rel="preload" href="assets/fonts/InstrumentSerif-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/PlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="content/projets.json" as="fetch" crossorigin>
@@ -73,7 +77,7 @@
 </header>
 <div class="hud hud-bot">
   <span class="hide-s" id="clock">Bordeaux --:--</span>
-  <button id="modeBtn" class="mode-sw" aria-pressed="false" aria-label="Passer en ambiance nuit" title="Changer d’ambiance"><i class="sw-track"><i class="sw-knob"></i></i><span class="sw-l">Aube</span></button>
+  <button id="modeBtn" class="mode-sw" type="button" title="Passer en ambiance nuit"><i class="sw-track" aria-hidden="true"><i class="sw-knob"></i></i><span class="sr">Ambiance </span><span class="sw-l">Aube</span></button>
   <span id="channel" aria-live="off">CH 01 · Dehors</span>
   <span class="hud-progress hide-s" id="bars" aria-hidden="true"></span>
   <a id="hudMail" href="mailto:boulairedylan@gmail.com">Email</a>
@@ -179,8 +183,8 @@
 
 <article class="sheet" id="sheet" data-lenis-prevent role="dialog" aria-modal="true" aria-labelledby="sT"><div class="sheet-in"><div class="sheet-bar mono"><span id="sTc"></span><span class="sb-nav"><button id="prevP" aria-label="Projet précédent">←</button><button id="nextP2" aria-label="Projet suivant">→</button><button id="close">[ Fermer ✕ ]</button></span></div><div id="sBody"></div></div></article>
 <div class="pidx" id="pidx" role="dialog" aria-modal="true" aria-label="Index des projets" data-lenis-prevent><div class="pidx-in wrap"><div class="pidx-bar mono"><span id="idxCount">[ Index ]</span><button id="idxX">[ Fermer ✕ ]</button></div><ol class="pidx-list" id="idxList"></ol></div><img class="pidx-prev" id="idxPrev" alt="" aria-hidden="true"></div>
-<div class="lb" id="lb" role="dialog" aria-label="Image agrandie"><img id="lbImg" alt=""><button id="lbPrev" class="lb-nav l" aria-label="Image précédente">←</button><button id="lbNext" class="lb-nav r" aria-label="Image suivante">→</button><span class="lb-n mono" id="lbN"></span><button id="lbX">[ Fermer ✕ ]</button></div>
-<div class="reel-modal" id="reelModal" role="dialog" aria-label="Bande démo"><video id="reelFull" src="media/reel.mp4" controls playsinline preload="none"></video><button id="reelX">[ Fermer ]</button></div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Image agrandie"><img id="lbImg" alt=""><button id="lbPrev" class="lb-nav l" aria-label="Image précédente">←</button><button id="lbNext" class="lb-nav r" aria-label="Image suivante">→</button><span class="lb-n mono" id="lbN"></span><button id="lbX">[ Fermer ✕ ]</button></div>
+<div class="reel-modal" id="reelModal" role="dialog" aria-modal="true" aria-label="Bande démo"><video id="reelFull" src="media/reel.mp4" controls playsinline preload="none"></video><button id="reelX">[ Fermer ]</button></div>
 <div class="switch" id="switch" aria-hidden="true"></div>
 
 <div class="c-label" id="cLabel" aria-hidden="true"></div>
