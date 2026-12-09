@@ -52,7 +52,7 @@ def entete(titre, description, url, image, ld, profondeur):
 <meta name="theme-color" content="#ebe6f5">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
-<meta property="og:site_name" content="{e(NOM)} · Portfolio audiovisuel">
+<meta property="og:site_name" content="{e(NOM)}">
 <meta property="og:url" content="{e(url)}">
 <meta property="og:title" content="{e(titre)}">
 <meta property="og:description" content="{e(description)}">
@@ -63,6 +63,7 @@ def entete(titre, description, url, image, ld, profondeur):
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{r}favicon.ico?v=2" sizes="48x48">
 <link rel="icon" href="{r}assets/logo/favicon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="{r}assets/logo/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="{r}assets/logo/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="{r}css/fiche.css">
 <script>try{{var m=localStorage.getItem('mode');if(m)document.documentElement.dataset.mode=m}}catch(e){{}}</script>
