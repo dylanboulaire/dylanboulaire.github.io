@@ -33,7 +33,8 @@ function scrollToY(top, smooth = true) {
   if (!boot || reduce) { root.classList.add('booted'); boot?.remove(); document.dispatchEvent(new CustomEvent('boot-done')); return; }
   boot.classList.add('js');
   const pct = $('#bootPct'), tc = $('#bootTc'), num = $('#bootNum'), leader = $('#leader'), t0 = performance.now();
-  const LEAD = 2000;  // le décompte dure au moins 2 s : cinq images, une par chiffre
+  let again = false; try { again = sessionStorage.getItem('vu') === '1'; sessionStorage.setItem('vu', '1'); } catch (e) {}
+  const LEAD = again ? 800 : 2000;  // le décompte dure au moins 2 s (cinq images, une par chiffre), et moins d'1 s si l'on revient pendant la visite
   let lastN = 5;
   let real = 0.08, shown = 0, done = false, fonts = false, ready = false;
   document.fonts?.ready.then(() => { fonts = true; real = Math.max(real, 0.25); });
@@ -405,7 +406,8 @@ function openProject(p, instant) {
       </header>
       <div class="wrap ph-body">
         <section class="ph-intro rv">
-          <p class="lead">${esc(p.resume)}</p>
+          <div><p class="lead">${esc(p.resume)}</p>
+          <p class="ph-share mono"><button type="button" id="shareP" data-url="${location.origin}/projets/${esc(p.slug)}/">[ Copier le lien du projet ]</button><a href="projets/${esc(p.slug)}/">[ Version texte ↗ ]</a></p></div>
           <div class="clap" style="--c:${col}">
             <div class="clap-top" aria-hidden="true"></div>
             <dl class="mono">
@@ -433,6 +435,13 @@ function openProject(p, instant) {
         <span class="ph-next-in"><small class="mono">[ Cassette suivante · ${esc(nx.categorie)} ]</small><span class="ph-next-t">${esc(nx.titre)}</span><span class="ph-next-go mono">Lire la cassette →</span></span>
       </button>`;
     document.title = `${p.titre} — Dylan Boulaire`;
+    $('#shareP').onclick = async e => {
+      const b = e.currentTarget, url = b.dataset.url;
+      try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: `${p.titre} — Dylan Boulaire`, url }); return; }
+        await navigator.clipboard.writeText(url); b.textContent = '[ Lien copié ✓ ]'; }
+      catch (err) { return; }
+      clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = '[ Copier le lien du projet ]'; }, 2200);
+    };
     if (metaDesc && p.resume) metaDesc.content = p.resume;
     const sh = $('#sheet');
     sh.classList.add('open'); sh.scrollTop = 0;
