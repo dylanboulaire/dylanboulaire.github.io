@@ -16,6 +16,7 @@ Chaque projet devient automatiquement une cassette VHS dans l'arc, avec la coule
   `ffmpeg -i media/reel.mp4 -an -vf "scale=384:216,fps=24" -c:v libx264 -crf 31 -pix_fmt yuv420p -movflags +faststart media/reel-tv.mp4`
 - `favicon.ico`, `assets/logo/favicon.svg` et les `icon-*.png` : les icônes du site (onglet, écran d’accueil du téléphone), déclarées dans `site.webmanifest`.
 - `404.html` : la page « Pas de signal » affichée pour toute adresse inexistante.
+- `projets/` : une page par projet, lisible par Google (sans 3D), plus la liste de tous les projets, et `sitemap.xml`. **Ces fichiers sont générés : après chaque modification de `content/projets.json`, lance `python3 outils/pages-projets.py`**, puis publie.
 - `media/` : images en WebP (garde-les sous ~300 Ko), PDF dans `media/docs/`, portrait dans `media/portrait.webp`
 - `assets/logo/` : logo vectorisé (logo.svg) + ses deux formes (dome.png, tri.png)
 - `css/site.css` : tout le style ; couleurs des ambiances en haut du fichier

@@ -165,10 +165,10 @@ function seoProjects() {
   const abs = u => new URL(u, location.origin + '/').href;
   $('#projList').innerHTML = projets.map(p => `<li><a href="#${esc(p.slug)}" tabindex="-1"><strong>${esc(p.titre)}</strong></a> · ${esc([p.categorie, p.client, p.annee].filter(Boolean).join(' · '))}. ${esc(p.resume || '')}</li>`).join('');
   const ld = {
-    '@context': 'https://schema.org', '@type': 'ItemList', name: 'Projets de Dylan Boulaire',
+    '@context': 'https://schema.org', '@type': 'ItemList', name: 'Projets de Dylan Boulaire', url: abs('/projets/'),
     itemListElement: projets.map((p, i) => ({
       '@type': 'ListItem', position: i + 1,
-      item: { '@type': 'CreativeWork', name: p.titre, description: p.resume, genre: p.categorie, dateCreated: p.annee, image: abs(p.couverture), url: abs('/#' + p.slug), creator: { '@id': 'https://dylanboulaire.github.io/#dylan' }, ...(p.client ? { sourceOrganization: { '@type': 'Organization', name: p.client } } : {}) }
+      item: { '@type': 'CreativeWork', name: p.titre, description: p.resume, genre: p.categorie, dateCreated: p.annee, image: abs(p.couverture), url: abs('/projets/' + p.slug + '/'), creator: { '@id': 'https://dylanboulaire.github.io/#dylan' }, ...(p.client ? { sourceOrganization: { '@type': 'Organization', name: p.client } } : {}) }
     }))
   };
   const sc = document.createElement('script'); sc.type = 'application/ld+json'; sc.textContent = JSON.stringify(ld); document.head.appendChild(sc);
