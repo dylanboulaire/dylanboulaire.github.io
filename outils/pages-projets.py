@@ -9,6 +9,7 @@ dans les recherches. Le portfolio interactif reste l'expérience principale (bou
     python3 outils/pages-projets.py
 """
 import html, json, os, re, shutil, datetime
+from PIL import Image, ImageFilter
 from urllib.parse import urlparse, parse_qs
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -56,6 +57,9 @@ def entete(titre, description, url, image, ld, profondeur):
 <meta property="og:title" content="{e(titre)}">
 <meta property="og:description" content="{e(description)}">
 <meta property="og:image" content="{e(image)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:image" content="{e(image)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{r}favicon.ico?v=2" sizes="48x48">
 <link rel="icon" href="{r}assets/logo/favicon.svg?v=2" type="image/svg+xml">
@@ -76,6 +80,23 @@ PIED = lambda r: f'''<footer class="foot mono"><span>{e(NOM)} · Portfolio audio
 
 personne = {'@type': 'Person', '@id': SITE + '/#dylan', 'name': NOM, 'url': SITE + '/'}
 
+def apercu(p):
+    """Image de partage 1200×630 en JPG (LinkedIn lit mal le WebP) : la couverture entière sur un fond flou tiré d'elle."""
+    os.makedirs('media/og', exist_ok=True)
+    out = f'media/og/{p["slug"]}.jpg'
+    im = Image.open(p['couverture']).convert('RGB')
+    W, H = 1200, 630
+    bg = im.copy(); r = max(W / bg.width, H / bg.height) * 1.15
+    bg = bg.resize((int(bg.width * r), int(bg.height * r)), Image.LANCZOS)
+    bg = bg.crop(((bg.width - W) // 2, (bg.height - H) // 2, (bg.width - W) // 2 + W, (bg.height - H) // 2 + H))
+    bg = bg.filter(ImageFilter.GaussianBlur(28)).point(lambda v: int(v * .55))
+    r = min((W - 120) / im.width, (H - 90) / im.height)
+    fg = im.resize((int(im.width * r), int(im.height * r)), Image.LANCZOS)
+    bg.paste(fg, ((W - fg.width) // 2, (H - fg.height) // 2))
+    bg.save(out, quality=84, optimize=True, progressive=True)
+    return out
+
+
 # ---------- une page par projet ----------
 if os.path.isdir('projets'):
     shutil.rmtree('projets')
@@ -83,7 +104,7 @@ for i, p in enumerate(projets):
     url = f'{SITE}/projets/{p["slug"]}/'
     titre = f'{p["titre"]} · {p["categorie"]} — Portfolio de {NOM}'
     desc = f'{p.get("resume", "")} {p.get("role", "")}, {p.get("annee", "")}. Portfolio audiovisuel de {NOM}, {VILLE}.'.strip()
-    img = SITE + '/' + p['couverture']
+    img = SITE + '/' + apercu(p)
     nx, pv = projets[(i + 1) % len(projets)], projets[i - 1]
     ld = {'@context': 'https://schema.org', '@graph': [
         {'@type': 'CreativeWork', '@id': url + '#projet', 'name': p['titre'], 'headline': p['titre'], 'description': p.get('resume'),
