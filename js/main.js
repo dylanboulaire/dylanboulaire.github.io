@@ -877,7 +877,7 @@ function physics(W, H) {
   if (state !== 'play') return;
   ball.ox = ball.x; ball.oy = ball.y;
   const level = Math.min(juggles, 60);
-  const grav = 0.36 + level * 0.006;       // ça tombe un peu plus vite à chaque jongle
+  const grav = 0.62 + level * 0.008;       // une vraie gravité terrestre, et ça tombe un peu plus vite à chaque jongle
   ball.vy += grav; ball.vx *= 0.995;
   ball.vx += ball.spin * 0.04;
   ball.x += ball.vx; ball.y += ball.vy;
@@ -892,16 +892,17 @@ function physics(W, H) {
   if (ball.vy > rk.vy - 1 && prevY + ball.r <= rk.py + 8 && ball.y + ball.r >= rk.y - 6 && Math.abs(dx) < reach) {
     const off = dx / reach;                               // -1 bord gauche, 0 centre, 1 bord droit
     // comme en vrai : une raquette immobile amortit la balle, il faut donner un petit coup vers le haut
-    const hit = Math.max(0, -rk.vy);
-    const out = ball.vy * 0.74 + hit * 1.1;
-    ball.vy = -clamp(out, 0, 25);
+    const hit = Math.min(Math.max(0, -rk.vy), 22);
+    const out = ball.vy * 0.68 + hit * 0.8;
+    // même un grand coup ne l'envoie pas plus haut que le haut de l'écran : la balle retombe vite, comme sur Terre
+    ball.vy = -clamp(out, 0, Math.sqrt(2 * grav * H * 0.78));
     const tilt = rk.tilt + off * 0.25;                    // bord du tamis ou raquette penchée : la balle part de côté
     ball.vx = ball.vx * 0.3 + Math.sin(tilt) * Math.abs(ball.vy) * 0.9 + rk.vx * 0.2 + (Math.random() - 0.5) * (0.4 + level * 0.04);
     ball.spin = (Math.random() - 0.5) * Math.min(level, 30) * 0.02 + rk.vx * 0.01;
     ball.y = rk.y - ball.r - 6; ball.sq = 1; flashT = 0.35;
     // elle ne rebondit quasiment plus : morte
-    if (-ball.vy < 3.2) { ball.dead = true; for (let i = 0; i < 4; i++) sparks.push({ x: ball.x, y: rk.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, life: 0.6 }); }
-    else if (hit > 1.2) {                     // seul un vrai coup de raquette compte comme jongle
+    if (-ball.vy < 4.2) { ball.dead = true; for (let i = 0; i < 4; i++) sparks.push({ x: ball.x, y: rk.y, vx: (Math.random() - 0.5) * 3, vy: -Math.random() * 2, life: 0.6 }); }
+    else if (hit > 1.6) {                     // seul un vrai coup de raquette compte comme jongle
       juggles++; setScore();
       $('#rkN').classList.remove('pop'); void $('#rkN').offsetWidth; $('#rkN').classList.add('pop');
       if (juggles % 10 === 0) { $('#rkMsg').textContent = juggles === 10 ? 'Dix ! Ça devient sérieux.' : juggles === 20 ? 'Vingt. Respect.' : `${juggles} jongles !`; setTimeout(() => { if (state === 'play') $('#rkMsg').textContent = ''; }, 1400); }
