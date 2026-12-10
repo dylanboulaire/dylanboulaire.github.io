@@ -397,17 +397,11 @@ function openProject(p, instant) {
     $('#sBody').innerHTML = `
       <header class="ph-hero" style="--c:${col}">
         <span class="ph-amb" style="background-image:url('${esc(p.couverture)}')" aria-hidden="true"></span>
-        <button class="ph-img" data-img="${esc(p.couverture)}" aria-label="Agrandir la couverture"><img src="${esc(p.couverture)}" alt=""${dims(p.couverture)}></button>
-        <div class="ph-over">
+        <div class="ph-txt">
           <p class="ph-kick mono"><span class="ph-cat">${esc(p.categorie)}</span><span>Cassette ${p2(idx + 1)} / ${p2(projets.length)}</span><span>${esc(p.annee)}</span></p>
           <h2 id="sT">${esc(p.titre)}</h2>
-        </div>
-        <button class="ph-down mono" type="button">[ Voir le projet ↓ ]</button>
-      </header>
-      <div class="wrap ph-body">
-        <section class="ph-intro rv">
-          <div><p class="lead">${esc(p.resume)}</p>
-          <p class="ph-share mono"><button type="button" id="shareP" data-url="${location.origin}/projets/${esc(p.slug)}/">[ Copier le lien du projet ]</button><a href="projets/${esc(p.slug)}/">[ Version texte ↗ ]</a></p></div>
+          <p class="lead">${esc(p.resume)}</p>
+          <p class="ph-share mono"><button type="button" id="shareP" data-url="${location.origin}/projets/${esc(p.slug)}/">[ Copier le lien du projet ]</button><a href="projets/${esc(p.slug)}/">[ Version texte ↗ ]</a></p>
           <div class="clap" style="--c:${col}">
             <div class="clap-top" aria-hidden="true"></div>
             <dl class="mono">
@@ -418,7 +412,10 @@ function openProject(p, instant) {
               ${(p.outils || []).length ? `<div class="wide"><dt>Outils</dt><dd><ul class="tools">${p.outils.map(toolHTML).join('')}</ul></dd></div>` : ''}
             </dl>
           </div>
-        </section>
+        </div>
+        <button class="ph-img" data-img="${esc(p.couverture)}" aria-label="Agrandir la couverture"><img src="${esc(p.couverture)}" alt=""${dims(p.couverture)}></button>
+      </header>
+      <div class="wrap ph-body">
         <div class="ph-layout${G.length < 2 ? ' solo' : ''}">
           <nav class="ph-toc mono" aria-label="Chapitres du projet">
             <p class="ph-tc" id="phTc">00:00:00:00</p>
@@ -452,7 +449,6 @@ function openProject(p, instant) {
     $('#prevP').onclick = () => { location.hash = prevOf(p).slug; };
     $('#channel').textContent = `CH ${p2(idx + 10)} · ${p.titre}`;
     const go = el => el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    $('.ph-down').onclick = () => go($('.ph-intro'));
     $$('.ph-toc a').forEach(a => { a.onclick = e => { e.preventDefault(); go($('#pg-' + a.dataset.pg)); }; });
     /* apparitions au fil de la lecture, et chapitre courant dans le sommaire */
     sheetIO?.disconnect();
